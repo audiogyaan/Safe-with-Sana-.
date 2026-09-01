@@ -1,1074 +1,889 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>RAKSHA | Women's Safety Ecosystem</title>
+    <title>Samir Ansari | Full Stack Developer & CSE Student</title>
 
-  <link rel="stylesheet" href="style.css">
+    <meta name="description"
+        content="Portfolio of Samir Ansari - Computer Science Engineering student, Full Stack Developer and aspiring Software Engineer.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-  <!-- =========================
-       SIDEBAR
-  ========================== -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-icon">🛡️</div>
-      <div>
-        <h2>RAKSHA</h2>
-        <span>Safety Ecosystem</span>
-      </div>
-    </div>
+    <!-- ================= NAVBAR ================= -->
 
-    <nav class="nav-menu">
+    <header class="navbar">
+        <div class="nav-container">
 
-      <button class="nav-link active" data-section="dashboard">
-        <span>🏠</span> Dashboard
-      </button>
+            <a href="#home" class="logo">
+                <span>&lt;</span>Samir<span>/&gt;</span>
+            </a>
 
-      <button class="nav-link" data-section="journey">
-        <span>🛣️</span> Safe Journey
-      </button>
+            <nav id="navMenu">
+                <a href="#home" class="active">Home</a>
+                <a href="#about">About</a>
+                <a href="#skills">Skills</a>
+                <a href="#projects">Projects</a>
+                <a href="#experience">Experience</a>
+                <a href="#contact">Contact</a>
+            </nav>
 
-      <button class="nav-link" data-section="route">
-        <span>🗺️</span> SafeRoute
-      </button>
+            <a href="#contact" class="nav-btn">
+                Let's Talk <i class="fa-solid fa-arrow-right"></i>
+            </a>
 
-      <button class="nav-link" data-section="report">
-        <span>📝</span> Report Concern
-      </button>
+            <button class="menu-btn" id="menuBtn">
+                <i class="fa-solid fa-bars"></i>
+            </button>
 
-      <button class="nav-link" data-section="ai">
-        <span>🤖</span> Rakshak AI
-      </button>
-
-      <button class="nav-link" data-section="quiz">
-        <span>🧠</span> Cyber Quiz
-      </button>
-
-      <button class="nav-link" data-section="contacts">
-        <span>👥</span> Trusted Circle
-      </button>
-
-      <button class="nav-link" data-section="admin">
-        <span>📊</span> Command Center
-      </button>
-
-    </nav>
-
-    <div class="sidebar-footer">
-      <div class="offline-badge">
-        <span class="status-dot"></span>
-        Offline Ready
-      </div>
-      <small>Hackathon MVP</small>
-    </div>
-  </aside>
-
-
-  <!-- =========================
-       MAIN
-  ========================== -->
-  <main class="main-content">
-
-    <!-- TOPBAR -->
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">PERSONAL SAFETY SYSTEM</p>
-        <h1 id="pageTitle">Safety Dashboard</h1>
-      </div>
-
-      <div class="top-actions">
-        <button class="notification-btn" id="notificationBtn">
-          🔔
-          <span id="notificationCount">0</span>
-        </button>
-
-        <div class="profile">
-          <div class="avatar">S</div>
-          <div>
-            <strong>Safety User</strong>
-            <small>Protected Account</small>
-          </div>
         </div>
-      </div>
     </header>
 
 
-    <!-- =========================
-         DASHBOARD
-    ========================== -->
-    <section id="dashboard" class="page-section active-section">
+    <!-- ================= HERO ================= -->
 
-      <div class="hero-card">
+    <section id="home" class="hero">
 
-        <div class="hero-content">
-          <span class="live-tag">
-            <span class="pulse"></span>
-            SAFETY SYSTEM ACTIVE
-          </span>
+        <div class="hero-bg"></div>
 
-          <h2>Stay aware. Stay connected.<br>Stay protected.</h2>
+        <div class="hero-container">
 
-          <p>
-            Plan safer journeys, report concerns and get instant
-            cyber-safety guidance from Rakshak AI.
-          </p>
+            <div class="hero-content">
 
-          <div class="hero-buttons">
-            <button class="primary-btn goto-btn" data-target="journey">
-              Start Safe Journey →
-            </button>
+                <div class="available">
+                    <span></span>
+                    Open to opportunities
+                </div>
 
-            <button class="secondary-btn goto-btn" data-target="route">
-              Explore SafeRoute
-            </button>
-          </div>
-        </div>
+                <p class="small-title">
+                    COMPUTER SCIENCE ENGINEERING STUDENT
+                </p>
 
-        <div class="hero-shield">
-          🛡️
-        </div>
+                <h1>
+                    Building digital
+                    <span>experiences</span>
+                    that matter.
+                </h1>
 
-      </div>
+                <p class="hero-text">
+                    Hi, I'm <strong>Samir Ansari</strong> — a CSE student and
+                    aspiring Software Engineer focused on Full Stack Development,
+                    Data Structures & Algorithms and scalable software.
+                </p>
 
+                <div class="hero-buttons">
 
-      <!-- STATS -->
-      <div class="stats-grid">
+                    <a href="#projects" class="primary-btn">
+                        View My Work
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
 
-        <div class="stat-card">
-          <div class="stat-icon">🚨</div>
-          <div>
-            <p>Emergency Status</p>
-            <h3 id="emergencyStatus">Safe</h3>
-          </div>
-        </div>
+                    <a href="#contact" class="secondary-btn">
+                        Contact Me
+                    </a>
 
-        <div class="stat-card">
-          <div class="stat-icon">👥</div>
-          <div>
-            <p>Trusted Contacts</p>
-            <h3 id="contactCount">3</h3>
-          </div>
-        </div>
+                </div>
 
-        <div class="stat-card">
-          <div class="stat-icon">📍</div>
-          <div>
-            <p>Safety Zones</p>
-            <h3 id="zoneCount">12</h3>
-          </div>
-        </div>
+                <div class="social-links">
 
-        <div class="stat-card">
-          <div class="stat-icon">🛣️</div>
-          <div>
-            <p>Journey Status</p>
-            <h3 id="journeyStatus">Inactive</h3>
-          </div>
-        </div>
+                    <a href="https://github.com/" target="_blank">
+                        <i class="fa-brands fa-github"></i>
+                    </a>
 
-      </div>
+                    <a href="https://linkedin.com/" target="_blank">
+                        <i class="fa-brands fa-linkedin-in"></i>
+                    </a>
 
+                    <a href="mailto:yourmail@gmail.com">
+                        <i class="fa-solid fa-envelope"></i>
+                    </a>
 
-      <!-- DASHBOARD GRID -->
-      <div class="dashboard-grid">
+                </div>
 
-        <!-- SOS -->
-        <div class="panel sos-panel">
-
-          <div class="panel-header">
-            <div>
-              <p class="eyebrow">EMERGENCY</p>
-              <h3>Emergency SOS</h3>
             </div>
-            <span class="secure-badge">Protected</span>
-          </div>
-
-          <p class="muted">
-            Hold the SOS button for 2 seconds to activate emergency mode.
-          </p>
-
-          <div class="sos-wrapper">
-            <button id="sosButton" class="sos-button">
-              <span>SOS</span>
-              <small>HOLD</small>
-            </button>
-          </div>
-
-          <p id="sosMessage" class="sos-message">
-            Emergency system ready
-          </p>
-
-        </div>
 
 
-        <!-- QUICK ACTIONS -->
-        <div class="panel">
+            <div class="hero-image-wrapper">
 
-          <div class="panel-header">
-            <div>
-              <p class="eyebrow">QUICK ACCESS</p>
-              <h3>Safety Tools</h3>
+                <div class="code-card">
+
+                    <div class="code-top">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <div class="code-content">
+                        <p><span class="purple">const</span> developer = {</p>
+
+                        <p class="indent">
+                            name:
+                            <span class="green">"Samir"</span>,
+                        </p>
+
+                        <p class="indent">
+                            role:
+                            <span class="green">"Software Engineer"</span>,
+                        </p>
+
+                        <p class="indent">
+                            skills:
+                            <span class="green">["DSA", "Web", "AI"]</span>,
+                        </p>
+
+                        <p class="indent">
+                            passion:
+                            <span class="green">"Building"</span>
+                        </p>
+
+                        <p>};</p>
+
+                    </div>
+
+                </div>
+
+                <div class="floating-card">
+                    <i class="fa-solid fa-code"></i>
+                    <div>
+                        <strong>100+</strong>
+                        <small>Problems Solved</small>
+                    </div>
+                </div>
+
             </div>
-          </div>
-
-          <div class="quick-grid">
-
-            <button class="quick-card goto-btn" data-target="journey">
-              <span>⏱️</span>
-              <strong>Safe Journey</strong>
-              <small>Start check-in</small>
-            </button>
-
-            <button class="quick-card goto-btn" data-target="route">
-              <span>🗺️</span>
-              <strong>SafeRoute</strong>
-              <small>Compare routes</small>
-            </button>
-
-            <button class="quick-card goto-btn" data-target="report">
-              <span>📝</span>
-              <strong>Report</strong>
-              <small>Safety concern</small>
-            </button>
-
-            <button class="quick-card goto-btn" data-target="ai">
-              <span>🤖</span>
-              <strong>Rakshak AI</strong>
-              <small>Cyber safety</small>
-            </button>
-
-          </div>
-        </div>
-
-      </div>
-
-
-      <!-- RECENT ACTIVITY -->
-      <div class="panel activity-panel">
-
-        <div class="panel-header">
-          <div>
-            <p class="eyebrow">ACTIVITY</p>
-            <h3>Recent Safety Activity</h3>
-          </div>
-        </div>
-
-        <div id="activityList" class="activity-list">
-
-          <div class="activity-item">
-            <span class="activity-icon safe">✓</span>
-            <div>
-              <strong>Safety system initialized</strong>
-              <p>All offline modules are ready.</p>
-            </div>
-            <small>Now</small>
-          </div>
 
         </div>
 
-      </div>
+        <div class="scroll-down">
+            <span></span>
+            Scroll to explore
+        </div>
 
     </section>
 
 
-    <!-- =========================
-         SAFE JOURNEY
-    ========================== -->
-    <section id="journey" class="page-section">
+    <!-- ================= STATS ================= -->
 
-      <div class="section-intro">
-        <p class="eyebrow">JOURNEY PROTECTION</p>
-        <h2>Start a Safe Journey</h2>
-        <p>
-          Set your route and expected arrival time. The system will monitor your check-in.
-        </p>
-      </div>
+    <section class="stats">
 
-      <div class="two-column">
-
-        <div class="panel">
-
-          <form id="journeyForm">
-
-            <div class="form-group">
-              <label>Starting Point</label>
-              <select id="journeyStart">
-                <option value="Lloyd College">Lloyd College</option>
-                <option value="Knowledge Park">Knowledge Park</option>
-                <option value="Pari Chowk">Pari Chowk</option>
-                <option value="Metro Station">Metro Station</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label>Destination</label>
-              <select id="journeyDestination">
-                <option value="Pari Chowk">Pari Chowk</option>
-                <option value="Home">Home</option>
-                <option value="Metro Station">Metro Station</option>
-                <option value="Hospital">Hospital</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label>Expected Journey Duration</label>
-              <select id="journeyDuration">
-                <option value="1">1 Minute (Demo)</option>
-                <option value="5">5 Minutes</option>
-                <option value="10">10 Minutes</option>
-                <option value="20">20 Minutes</option>
-                <option value="30">30 Minutes</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label>Trusted Contact</label>
-              <select id="journeyContact">
-                <option>Mother</option>
-                <option>Brother</option>
-                <option>Best Friend</option>
-              </select>
-            </div>
-
-            <button class="primary-btn full-btn" type="submit">
-              🛡️ Start Safe Journey
-            </button>
-
-          </form>
-
+        <div class="stat">
+            <strong data-target="100">0</strong><span>+</span>
+            <p>DSA Problems</p>
         </div>
 
-
-        <div class="panel journey-status-card">
-
-          <p class="eyebrow">LIVE STATUS</p>
-          <h3 id="journeyState">No Active Journey</h3>
-
-          <div class="timer-circle">
-            <span id="journeyTimer">00:00</span>
-            <small>remaining</small>
-          </div>
-
-          <div id="journeyDetails" class="journey-details">
-            Start a journey to activate safety monitoring.
-          </div>
-
-          <div class="journey-actions">
-            <button id="safeButton" class="safe-btn" disabled>
-              ✓ I'M SAFE
-            </button>
-
-            <button id="cancelJourney" class="danger-outline-btn" disabled>
-              Cancel
-            </button>
-          </div>
-
+        <div class="stat">
+            <strong data-target="10">0</strong><span>+</span>
+            <p>Projects Built</p>
         </div>
 
-      </div>
+        <div class="stat">
+            <strong data-target="5">0</strong><span>+</span>
+            <p>Technologies</p>
+        </div>
+
+        <div class="stat">
+            <strong data-target="100">0</strong><span>%</span>
+            <p>Learning Mindset</p>
+        </div>
 
     </section>
 
 
-    <!-- =========================
-         SAFEROUTE
-    ========================== -->
-    <section id="route" class="page-section">
+    <!-- ================= ABOUT ================= -->
 
-      <div class="section-intro">
-        <p class="eyebrow">SMART NAVIGATION</p>
-        <h2>SafeRoute</h2>
-        <p>
-          Compare available routes using locally stored safety indicators.
-        </p>
-      </div>
+    <section id="about" class="section">
 
-
-      <div class="route-search panel">
-
-        <div class="route-inputs">
-
-          <div class="form-group">
-            <label>From</label>
-            <select id="routeFrom">
-              <option>Lloyd College</option>
-              <option>Knowledge Park</option>
-              <option>Pari Chowk</option>
-            </select>
-          </div>
-
-          <div class="route-arrow">→</div>
-
-          <div class="form-group">
-            <label>To</label>
-            <select id="routeTo">
-              <option>Pari Chowk</option>
-              <option>Metro Station</option>
-              <option>Home</option>
-              <option>Hospital</option>
-            </select>
-          </div>
-
-          <button id="findRoutes" class="primary-btn">
-            Find Routes
-          </button>
-
+        <div class="section-heading">
+            <span>01 — ABOUT ME</span>
+            <h2>Turning curiosity into <em>code.</em></h2>
         </div>
 
-      </div>
+        <div class="about-grid">
 
-
-      <div class="map-layout">
-
-        <!-- CUSTOM OFFLINE MAP -->
-        <div class="offline-map panel">
-
-          <div class="map-header">
-            <div>
-              <strong>Greater Noida Demo Map</strong>
-              <small>Offline prototype map</small>
+            <div class="about-image">
+                <img
+                    src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85"
+                    alt="Developer workspace">
             </div>
 
-            <div class="map-legend">
-              <span><i class="legend-dot green"></i> Help</span>
-              <span><i class="legend-dot orange"></i> Caution</span>
-              <span><i class="legend-dot red"></i> Concern</span>
+            <div class="about-content">
+
+                <h3>
+                    I don't just write code.
+                    <br>
+                    I solve problems.
+                </h3>
+
+                <p>
+                    I'm a Computer Science Engineering student passionate about
+                    building useful products and solving challenging problems.
+                    My goal is to become a high-impact software engineer.
+                </p>
+
+                <p>
+                    Currently, I'm strengthening my foundations in
+                    Data Structures & Algorithms, Computer Science fundamentals,
+                    Full Stack Development and modern software engineering.
+                </p>
+
+                <div class="about-points">
+
+                    <div>
+                        <i class="fa-solid fa-check"></i>
+                        <span>Problem Solving</span>
+                    </div>
+
+                    <div>
+                        <i class="fa-solid fa-check"></i>
+                        <span>Clean & Maintainable Code</span>
+                    </div>
+
+                    <div>
+                        <i class="fa-solid fa-check"></i>
+                        <span>Real-world Projects</span>
+                    </div>
+
+                    <div>
+                        <i class="fa-solid fa-check"></i>
+                        <span>Continuous Learning</span>
+                    </div>
+
+                </div>
+
             </div>
-          </div>
-
-          <div class="map-canvas" id="mapCanvas">
-
-            <div class="road road-1"></div>
-            <div class="road road-2"></div>
-            <div class="road road-3"></div>
-            <div class="road road-4"></div>
-
-            <div class="map-point college">
-              🏫
-              <span>Lloyd College</span>
-            </div>
-
-            <div class="map-point metro">
-              🚇
-              <span>Metro</span>
-            </div>
-
-            <div class="map-point hospital">
-              🏥
-              <span>Hospital</span>
-            </div>
-
-            <div class="map-point police">
-              🚓
-              <span>Help Point</span>
-            </div>
-
-            <div class="risk-marker marker-red" data-info="Recent verified safety reports">
-              ⚠️
-            </div>
-
-            <div class="risk-marker marker-orange" data-info="Poor lighting indicator">
-              🌑
-            </div>
-
-            <div class="risk-marker marker-red second" data-info="Repeated community reports">
-              !
-            </div>
-
-          </div>
 
         </div>
-
-
-        <!-- ROUTE OPTIONS -->
-        <div class="route-results">
-
-          <div class="route-card recommended" data-route="recommended">
-            <div class="route-card-top">
-              <div>
-                <span class="recommend-badge">RECOMMENDED</span>
-                <h3>🛡️ Lower-Risk Route</h3>
-              </div>
-
-              <strong class="route-time">25 min</strong>
-            </div>
-
-            <p>Fewer reported concerns and passes near a public help point.</p>
-
-            <div class="route-tags">
-              <span class="tag safe">1 Help Point</span>
-              <span class="tag safe">High Activity</span>
-            </div>
-
-            <button class="why-route-btn">
-              Why this route?
-            </button>
-
-            <div class="route-explanation">
-              This route avoids two locally marked concern zones and passes near a help point.
-            </div>
-          </div>
-
-
-          <div class="route-card" data-route="balanced">
-
-            <div class="route-card-top">
-              <div>
-                <h3>⚖️ Balanced Route</h3>
-              </div>
-
-              <strong class="route-time">22 min</strong>
-            </div>
-
-            <p>Moderate travel time with some caution indicators.</p>
-
-            <div class="route-tags">
-              <span class="tag caution">1 Low-Light Area</span>
-              <span class="tag safe">Public Area</span>
-            </div>
-
-            <button class="why-route-btn">
-              Why this route?
-            </button>
-
-            <div class="route-explanation">
-              This route is faster but contains one stretch marked for low public activity.
-            </div>
-
-          </div>
-
-
-          <div class="route-card danger-route" data-route="fastest">
-
-            <div class="route-card-top">
-              <div>
-                <h3>⚡ Fastest Route</h3>
-              </div>
-
-              <strong class="route-time">19 min</strong>
-            </div>
-
-            <p>Shortest route, but multiple caution indicators are present.</p>
-
-            <div class="route-tags">
-              <span class="tag danger">2 Reported Concerns</span>
-              <span class="tag caution">Poor Lighting</span>
-            </div>
-
-            <button class="why-route-btn">
-              Why this route?
-            </button>
-
-            <div class="route-explanation">
-              This route saves time but passes through two areas with locally stored safety concerns.
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
 
     </section>
 
 
-    <!-- =========================
-         REPORT
-    ========================== -->
-    <section id="report" class="page-section">
+    <!-- ================= SKILLS ================= -->
 
-      <div class="section-intro">
-        <p class="eyebrow">COMMUNITY SAFETY</p>
-        <h2>Report a Safety Concern</h2>
-        <p>Submit a concern for review in the local safety system.</p>
-      </div>
+    <section id="skills" class="section skills-section">
 
-      <div class="two-column">
-
-        <div class="panel">
-
-          <form id="reportForm">
-
-            <div class="form-group">
-              <label>Concern Category</label>
-
-              <select id="reportCategory">
-                <option>Poor Lighting</option>
-                <option>Isolated Stretch</option>
-                <option>Repeated Safety Concern</option>
-                <option>Road / Construction Hazard</option>
-                <option>Other</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label>Location</label>
-
-              <select id="reportLocation">
-                <option>Knowledge Park</option>
-                <option>Pari Chowk</option>
-                <option>Metro Station Area</option>
-                <option>College Road</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label>Description</label>
-              <textarea
-                id="reportDescription"
-                placeholder="Describe the safety concern..."
-                required
-              ></textarea>
-            </div>
-
-            <label class="checkbox-row">
-              <input type="checkbox" id="anonymousReport">
-              Submit anonymously
-            </label>
-
-            <button class="primary-btn full-btn" type="submit">
-              Submit Safety Report
-            </button>
-
-          </form>
-
+        <div class="section-heading">
+            <span>02 — SKILLS</span>
+            <h2>My technical <em>toolbox.</em></h2>
         </div>
 
+        <div class="skills-grid">
 
-        <div class="panel report-side">
+            <div class="skill-card">
 
-          <div class="report-illustration">📢</div>
+                <div class="skill-icon">
+                    <i class="fa-solid fa-code"></i>
+                </div>
 
-          <h3>Community-Powered Safety</h3>
+                <h3>Programming</h3>
 
-          <p>
-            Reports are stored locally and marked as pending review
-            in this hackathon prototype.
-          </p>
+                <div class="tags">
+                    <span>C</span>
+                    <span>C++</span>
+                    <span>Python</span>
+                    <span>JavaScript</span>
+                    <span>Java</span>
+                </div>
 
-          <div class="mini-status-list">
-
-            <div>
-              <span>🟡</span>
-              Pending Review
             </div>
 
-            <div>
-              <span>🟢</span>
-              Verified
+
+            <div class="skill-card">
+
+                <div class="skill-icon">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+
+                <h3>DSA & Problem Solving</h3>
+
+                <div class="tags">
+                    <span>Arrays</span>
+                    <span>Strings</span>
+                    <span>Linked List</span>
+                    <span>Trees</span>
+                    <span>Graphs</span>
+                    <span>DP</span>
+                </div>
+
             </div>
 
-            <div>
-              <span>🔵</span>
-              Resolved
+
+            <div class="skill-card">
+
+                <div class="skill-icon">
+                    <i class="fa-solid fa-globe"></i>
+                </div>
+
+                <h3>Web Development</h3>
+
+                <div class="tags">
+                    <span>HTML</span>
+                    <span>CSS</span>
+                    <span>JavaScript</span>
+                    <span>React</span>
+                    <span>Node.js</span>
+                    <span>Express</span>
+                </div>
+
             </div>
 
-          </div>
+
+            <div class="skill-card">
+
+                <div class="skill-icon">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+
+                <h3>Database & Backend</h3>
+
+                <div class="tags">
+                    <span>MongoDB</span>
+                    <span>MySQL</span>
+                    <span>REST API</span>
+                    <span>Authentication</span>
+                    <span>JWT</span>
+                </div>
+
+            </div>
+
+
+            <div class="skill-card">
+
+                <div class="skill-icon">
+                    <i class="fa-brands fa-git-alt"></i>
+                </div>
+
+                <h3>Developer Tools</h3>
+
+                <div class="tags">
+                    <span>Git</span>
+                    <span>GitHub</span>
+                    <span>VS Code</span>
+                    <span>Linux</span>
+                    <span>Postman</span>
+                </div>
+
+            </div>
+
+
+            <div class="skill-card">
+
+                <div class="skill-icon">
+                    <i class="fa-solid fa-cloud"></i>
+                </div>
+
+                <h3>Cloud & Deployment</h3>
+
+                <div class="tags">
+                    <span>Vercel</span>
+                    <span>Render</span>
+                    <span>Docker</span>
+                    <span>AWS Basics</span>
+                    <span>CI/CD</span>
+                </div>
+
+            </div>
 
         </div>
-
-      </div>
-
-
-      <div class="panel recent-reports">
-
-        <div class="panel-header">
-          <div>
-            <p class="eyebrow">RECENT REPORTS</p>
-            <h3>Submitted Concerns</h3>
-          </div>
-        </div>
-
-        <div id="reportsList" class="reports-list">
-          <p class="empty-state">No new reports submitted in this session.</p>
-        </div>
-
-      </div>
 
     </section>
 
 
-    <!-- =========================
-         RAKSHAK AI
-    ========================== -->
-    <section id="ai" class="page-section">
+    <!-- ================= PROJECTS ================= -->
 
-      <div class="section-intro">
-        <p class="eyebrow">OFFLINE CYBER SAFETY</p>
-        <h2>🤖 Rakshak AI</h2>
-        <p>
-          Local cyber-safety assistant using offline intent and keyword matching.
-        </p>
-      </div>
+    <section id="projects" class="section">
 
-      <div class="ai-layout">
+        <div class="section-heading">
+            <span>03 — PROJECTS</span>
+            <h2>Things I've <em>built.</em></h2>
+        </div>
 
-        <div class="chat-panel">
+        <div class="projects-grid">
 
-          <div class="chat-header">
 
-            <div class="ai-avatar">🛡️</div>
+            <article class="project-card featured">
+
+                <div class="project-image">
+
+                    <img
+                        src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=85"
+                        alt="Coding project">
+
+                    <div class="project-number">01</div>
+
+                </div>
+
+                <div class="project-info">
+
+                    <div class="project-type">
+                        FULL STACK WEB APP
+                    </div>
+
+                    <h3>WorldTalk</h3>
+
+                    <p>
+                        A modern anonymous discussion platform where users can
+                        communicate without exposing personal information.
+                    </p>
+
+                    <div class="project-tech">
+                        <span>JavaScript</span>
+                        <span>Node.js</span>
+                        <span>MongoDB</span>
+                        <span>REST API</span>
+                    </div>
+
+                    <div class="project-links">
+
+                        <a href="#" target="_blank">
+                            Live Demo <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+
+                        <a href="#" target="_blank">
+                            GitHub <i class="fa-brands fa-github"></i>
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </article>
+
+
+            <article class="project-card">
+
+                <div class="project-image">
+
+                    <img
+                        src="https://images.unsplash.com/photo-1553877522-43269d4ea984?auto=format&fit=crop&w=1200&q=85"
+                        alt="AI project">
+
+                    <div class="project-number">02</div>
+
+                </div>
+
+                <div class="project-info">
+
+                    <div class="project-type">
+                        AI / AUTOMATION
+                    </div>
+
+                    <h3>AI Content Platform</h3>
+
+                    <p>
+                        An automated content generation workflow combining
+                        Python, APIs, text processing and AI tools.
+                    </p>
+
+                    <div class="project-tech">
+                        <span>Python</span>
+                        <span>AI</span>
+                        <span>APIs</span>
+                        <span>Automation</span>
+                    </div>
+
+                    <div class="project-links">
+
+                        <a href="#" target="_blank">
+                            View Project
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+
+                        <a href="#" target="_blank">
+                            GitHub
+                            <i class="fa-brands fa-github"></i>
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </article>
+
+
+            <article class="project-card">
+
+                <div class="project-image">
+
+                    <img
+                        src="https://images.unsplash.com/photo-1551650975-87deedd944c3?auto=format&fit=crop&w=1200&q=85"
+                        alt="Website project">
+
+                    <div class="project-number">03</div>
+
+                </div>
+
+                <div class="project-info">
+
+                    <div class="project-type">
+                        PRODUCT / WEB
+                    </div>
+
+                    <h3>Audiogyan</h3>
+
+                    <p>
+                        A digital audiobook platform designed for discovering
+                        and listening to concise book summaries.
+                    </p>
+
+                    <div class="project-tech">
+                        <span>HTML</span>
+                        <span>CSS</span>
+                        <span>JavaScript</span>
+                        <span>GitHub Pages</span>
+                    </div>
+
+                    <div class="project-links">
+
+                        <a href="#" target="_blank">
+                            Live Website
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+
+                        <a href="#" target="_blank">
+                            GitHub
+                            <i class="fa-brands fa-github"></i>
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================= DSA ================= -->
+
+    <section class="leetcode-section">
+
+        <div class="leetcode-container">
 
             <div>
-              <h3>Rakshak AI</h3>
-              <p>
-                <span class="online-dot"></span>
-                Offline Safety Assistant
-              </p>
+                <span class="mini-title">PROBLEM SOLVING</span>
+
+                <h2>
+                    Strong fundamentals.
+                    <br>
+                    <span>Consistent practice.</span>
+                </h2>
+
+                <p>
+                    Preparing for software engineering interviews by solving
+                    algorithmic problems and understanding the fundamentals
+                    behind efficient solutions.
+                </p>
+
+                <a href="#" class="outline-btn">
+                    View Coding Profiles
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
             </div>
 
-          </div>
+            <div class="coding-stats">
 
+                <div class="coding-stat">
+                    <strong>100+</strong>
+                    <span>Problems Solved</span>
+                </div>
 
-          <div id="chatMessages" class="chat-messages">
+                <div class="coding-stat">
+                    <strong>50+</strong>
+                    <span>Easy Problems</span>
+                </div>
 
-            <div class="message bot-message">
-              <strong>Rakshak AI</strong>
-              <p>
-                Namaste! Main aapki cyber-safety problems ke liye offline guidance de sakta hoon.
-                Aap fake profile, account hacking, scam, phishing, harassment,
-                cyberstalking, blackmail ya kisi aur cyber concern ke baare mein pooch sakte hain.
-              </p>
+                <div class="coding-stat">
+                    <strong>40+</strong>
+                    <span>Medium Problems</span>
+                </div>
+
+                <div class="coding-stat">
+                    <strong>10+</strong>
+                    <span>Hard Problems</span>
+                </div>
+
             </div>
-
-          </div>
-
-
-          <div class="suggested-questions">
-
-            <button class="suggestion">
-              Meri fake Instagram ID bana di
-            </button>
-
-            <button class="suggestion">
-              Mujhe suspicious link mila hai
-            </button>
-
-            <button class="suggestion">
-              Mera account hack ho gaya
-            </button>
-
-            <button class="suggestion">
-              Koi baar baar message kar raha hai
-            </button>
-
-          </div>
-
-
-          <form id="chatForm" class="chat-input-area">
-
-            <input
-              id="chatInput"
-              type="text"
-              placeholder="Apni cyber problem likhiye..."
-              autocomplete="off"
-            >
-
-            <button type="submit">
-              Send ➤
-            </button>
-
-          </form>
 
         </div>
-
-
-        <div class="ai-info-panel">
-
-          <div class="panel">
-
-            <p class="eyebrow">RAKSHAK KNOWLEDGE</p>
-            <h3>Cyber Safety Modules</h3>
-
-            <div class="module-list">
-
-              <div>👤 Fake Profile & Identity</div>
-              <div>💬 Online Harassment</div>
-              <div>🕵️ Cyberstalking</div>
-              <div>📸 Image & Deepfake Safety</div>
-              <div>⚠️ Blackmail Guidance</div>
-              <div>🎭 Catfishing & Relationship Scams</div>
-              <div>💼 Fake Jobs & Opportunities</div>
-              <div>🔐 Account Security</div>
-              <div>🎣 Phishing & OTP Scams</div>
-              <div>💰 Payment & UPI Scams</div>
-
-            </div>
-
-          </div>
-
-
-          <div class="panel scanner-panel">
-
-            <p class="eyebrow">QUICK SCANNER</p>
-
-            <h3>Suspicious Message Scanner</h3>
-
-            <textarea
-              id="scamText"
-              placeholder="Paste suspicious message here..."
-            ></textarea>
-
-            <button id="scanScam" class="primary-btn full-btn">
-              Analyze Message
-            </button>
-
-            <div id="scanResult" class="scan-result"></div>
-
-          </div>
-
-        </div>
-
-      </div>
 
     </section>
 
 
-    <!-- =========================
-         QUIZ
-    ========================== -->
-    <section id="quiz" class="page-section">
+    <!-- ================= EXPERIENCE ================= -->
 
-      <div class="section-intro">
-        <p class="eyebrow">CYBER AWARENESS</p>
-        <h2>Cyber Safety Quiz</h2>
-        <p>Test your ability to identify common online risks.</p>
-      </div>
+    <section id="experience" class="section">
 
-      <div class="quiz-container panel">
-
-        <div class="quiz-progress">
-          Question <span id="questionNumber">1</span>/5
-          <div class="progress-bar">
-            <div id="progressFill"></div>
-          </div>
+        <div class="section-heading">
+            <span>04 — JOURNEY</span>
+            <h2>My <em>experience.</em></h2>
         </div>
 
-        <h3 id="quizQuestion"></h3>
+        <div class="timeline">
 
-        <div id="quizOptions" class="quiz-options"></div>
-
-        <div id="quizFeedback" class="quiz-feedback"></div>
-
-        <button id="nextQuestion" class="primary-btn">
-          Next Question →
-        </button>
-
-      </div>
-
-    </section>
-
-
-    <!-- =========================
-         TRUSTED CONTACTS
-    ========================== -->
-    <section id="contacts" class="page-section">
-
-      <div class="section-intro">
-        <p class="eyebrow">YOUR SUPPORT NETWORK</p>
-        <h2>Trusted Circle</h2>
-      </div>
-
-      <div class="two-column">
-
-        <div class="panel">
-
-          <h3>Add Trusted Contact</h3>
-
-          <form id="contactForm">
-
-            <div class="form-group">
-              <label>Name</label>
-              <input id="contactName" required placeholder="Contact name">
-            </div>
-
-            <div class="form-group">
-              <label>Relationship</label>
-              <input id="contactRelation" required placeholder="Mother / Friend / Brother">
-            </div>
-
-            <div class="form-group">
-              <label>Priority</label>
-              <select id="contactPriority">
-                <option>Primary</option>
-                <option>Secondary</option>
-                <option>Backup</option>
-              </select>
-            </div>
-
-            <button class="primary-btn full-btn">
-              + Add Contact
-            </button>
-
-          </form>
-
-        </div>
-
-
-        <div class="panel">
-
-          <div class="panel-header">
-            <div>
-              <p class="eyebrow">ACTIVE CONTACTS</p>
-              <h3>Your Trusted Circle</h3>
-            </div>
-          </div>
-
-          <div id="contactsList" class="contacts-list"></div>
-
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- =========================
-         ADMIN
-    ========================== -->
-    <section id="admin" class="page-section">
-
-      <div class="section-intro">
-        <p class="eyebrow">SAFETY COMMAND CENTER</p>
-        <h2>Admin Dashboard</h2>
-        <p>Local prototype monitoring system.</p>
-      </div>
-
-
-      <div class="admin-stats">
-
-        <div class="admin-stat">
-          <span>🚨</span>
-          <div>
-            <small>Active SOS</small>
-            <h2 id="adminSOS">0</h2>
-          </div>
-        </div>
-
-        <div class="admin-stat">
-          <span>📝</span>
-          <div>
-            <small>Total Reports</small>
-            <h2 id="adminReports">0</h2>
-          </div>
-        </div>
-
-        <div class="admin-stat">
-          <span>🟡</span>
-          <div>
-            <small>Pending Review</small>
-            <h2 id="adminPending">0</h2>
-          </div>
-        </div>
-
-        <div class="admin-stat">
-          <span>🛣️</span>
-          <div>
-            <small>Active Journeys</small>
-            <h2 id="adminJourneys">0</h2>
-          </div>
-        </div>
-
-      </div>
-
-
-      <div class="two-column">
-
-        <div class="panel">
-
-          <p class="eyebrow">SYSTEM ACTIVITY</p>
-          <h3>Incident Timeline</h3>
-
-          <div id="adminTimeline" class="timeline">
             <div class="timeline-item">
-              <span></span>
-              System initialized
+
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-date">
+                    2025 — PRESENT
+                </div>
+
+                <div class="timeline-content">
+
+                    <h3>B.Tech — Computer Science Engineering</h3>
+
+                    <h4>Lloyd Institute of Engineering & Technology</h4>
+
+                    <p>
+                        Building strong foundations in programming, data
+                        structures, algorithms, databases, operating systems,
+                        computer networks and software development.
+                    </p>
+
+                </div>
+
             </div>
-          </div>
+
+
+            <div class="timeline-item">
+
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-date">
+                    2025 — PRESENT
+                </div>
+
+                <div class="timeline-content">
+
+                    <h3>Independent Developer</h3>
+
+                    <h4>Personal Projects & Open Source</h4>
+
+                    <p>
+                        Developing real-world web applications, experimenting
+                        with AI automation and continuously improving software
+                        engineering skills.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="timeline-item">
+
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-date">
+                    FUTURE GOAL
+                </div>
+
+                <div class="timeline-content">
+
+                    <h3>Software Engineer</h3>
+
+                    <h4>Product-Based Technology Company</h4>
+
+                    <p>
+                        Targeting software engineering opportunities where I
+                        can work on scalable systems, solve challenging
+                        problems and build products used by real users.
+                    </p>
+
+                </div>
+
+            </div>
 
         </div>
-
-
-        <div class="panel">
-
-          <p class="eyebrow">SAFETY ZONES</p>
-          <h3>Local Indicator Summary</h3>
-
-          <div class="zone-summary">
-
-            <div>
-              <span class="zone-color red-bg"></span>
-              Reported Concerns
-              <strong>4</strong>
-            </div>
-
-            <div>
-              <span class="zone-color orange-bg"></span>
-              Caution Zones
-              <strong>5</strong>
-            </div>
-
-            <div>
-              <span class="zone-color green-bg"></span>
-              Help Points
-              <strong>3</strong>
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
 
     </section>
 
-  </main>
+
+    <!-- ================= HIRING ================= -->
+
+    <section class="hire-section">
+
+        <div class="hire-content">
+
+            <span>WHAT I BRING</span>
+
+            <h2>
+                Built to learn.
+                <br>
+                Ready to <em>build.</em>
+            </h2>
+
+            <p>
+                I'm looking for opportunities where strong problem solving,
+                engineering fundamentals and a growth mindset matter.
+            </p>
+
+            <div class="hire-grid">
+
+                <div>
+                    <i class="fa-solid fa-brain"></i>
+                    <h3>Problem Solver</h3>
+                    <p>DSA & analytical thinking</p>
+                </div>
+
+                <div>
+                    <i class="fa-solid fa-laptop-code"></i>
+                    <h3>Builder</h3>
+                    <p>Real-world projects</p>
+                </div>
+
+                <div>
+                    <i class="fa-solid fa-rocket"></i>
+                    <h3>Fast Learner</h3>
+                    <p>Adaptable & curious</p>
+                </div>
+
+                <div>
+                    <i class="fa-solid fa-users"></i>
+                    <h3>Team Player</h3>
+                    <p>Communication & collaboration</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
 
 
-  <!-- =========================
-       SOS MODAL
-  ========================== -->
-  <div id="sosModal" class="modal">
+    <!-- ================= CONTACT ================= -->
 
-    <div class="modal-content emergency-modal">
+    <section id="contact" class="section contact-section">
 
-      <div class="emergency-icon">🚨</div>
+        <div class="section-heading">
 
-      <p class="eyebrow">EMERGENCY MODE</p>
+            <span>05 — CONTACT</span>
 
-      <h2>SOS ACTIVATED</h2>
+            <h2>
+                Let's build something
+                <em>great.</em>
+            </h2>
 
-      <p>
-        Emergency incident has been created in this local prototype.
-      </p>
+        </div>
 
-      <div class="alert-status-list">
+        <div class="contact-grid">
 
-        <div>✓ Emergency Incident Created</div>
-        <div>✓ Demo Location Captured</div>
-        <div>✓ Trusted Circle Alerted — DEMO</div>
-        <div>✓ Command Center Updated</div>
+            <div class="contact-info">
 
-      </div>
+                <p>
+                    Have an opportunity, project idea or just want to connect?
+                    My inbox is always open.
+                </p>
 
-      <button id="resolveSOS" class="safe-btn full-btn">
-        ✓ I'M SAFE — RESOLVE INCIDENT
-      </button>
+                <a href="mailto:yourmail@gmail.com" class="contact-link">
+                    <i class="fa-solid fa-envelope"></i>
+                    <div>
+                        <small>Email</small>
+                        <strong>yourmail@gmail.com</strong>
+                    </div>
+                </a>
 
-    </div>
+                <a href="https://linkedin.com/" class="contact-link" target="_blank">
+                    <i class="fa-brands fa-linkedin"></i>
+                    <div>
+                        <small>LinkedIn</small>
+                        <strong>Connect with me</strong>
+                    </div>
+                </a>
 
-  </div>
+                <a href="https://github.com/" class="contact-link" target="_blank">
+                    <i class="fa-brands fa-github"></i>
+                    <div>
+                        <small>GitHub</small>
+                        <strong>View my repositories</strong>
+                    </div>
+                </a>
+
+            </div>
 
 
-  <!-- TOAST -->
-  <div id="toast" class="toast"></div>
+            <form id="contactForm" class="contact-form">
 
-  <script src="script.js"></script>
+                <div class="input-row">
+
+                    <input type="text" placeholder="Your name" required>
+
+                    <input type="email" placeholder="Your email" required>
+
+                </div>
+
+                <input type="text" placeholder="Subject" required>
+
+                <textarea rows="6" placeholder="Tell me about your project..."
+                    required></textarea>
+
+                <button type="submit" class="primary-btn">
+                    Send Message
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================= FOOTER ================= -->
+
+    <footer>
+
+        <div class="footer-container">
+
+            <a href="#home" class="logo">
+                <span>&lt;</span>Samir<span>/&gt;</span>
+            </a>
+
+            <p>
+                Designed & built with code.
+            </p>
+
+            <div class="footer-social">
+
+                <a href="https://github.com/" target="_blank">
+                    <i class="fa-brands fa-github"></i>
+                </a>
+
+                <a href="https://linkedin.com/" target="_blank">
+                    <i class="fa-brands fa-linkedin-in"></i>
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="copyright">
+            © 2026 Samir Ansari. All rights reserved.
+        </div>
+
+    </footer>
+
+
+    <button id="topBtn" class="top-btn">
+        <i class="fa-solid fa-arrow-up"></i>
+    </button>
+
+    <script src="script.js"></script>
 
 </body>
 </html>
