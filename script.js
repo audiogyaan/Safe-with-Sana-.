@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initSafeJourney();
   initSafeRoute();
   initSOS();
+  initJourneyCheckIn();
   initReports();
   initContacts();
   initRakshakAI();
@@ -16,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   loadContacts();
   updateAdminStats();
+  updateZoneStats();
 });
 
 /* =========================================================
@@ -29,6 +31,8 @@ let reports = [];
 let contacts = [];
 
 let sosActive = false;
+let sosWatchId = null;
+let sosLocation = null;
 
 let routeMap = null;
 let currentLocation = null;
@@ -265,9 +269,107 @@ function startJourneyTimer() {
           "journeyState"
         ).textContent =
           "Check-in Required";
+
+        startJourneyCheckIn();
       }
 
     }, 1000);
+}
+
+
+/* =========================================================
+   JOURNEY CHECK-IN — AUTO-SOS ESCALATION
+   ========================================================= */
+
+let journeyCheckInterval = null;
+
+function startJourneyCheckIn() {
+
+  const modal =
+    document.getElementById("journeyCheckModal");
+
+  const secondsLabel =
+    document.getElementById("journeyCheckSeconds");
+
+  if (!modal) return;
+
+  let secondsLeft = 30;
+
+  if (secondsLabel) {
+    secondsLabel.textContent = secondsLeft;
+  }
+
+  modal.classList.add("active");
+  modal.classList.add("show");
+
+  clearInterval(journeyCheckInterval);
+
+  journeyCheckInterval =
+    setInterval(() => {
+
+      secondsLeft--;
+
+      if (secondsLabel) {
+        secondsLabel.textContent =
+          Math.max(0, secondsLeft);
+      }
+
+      if (secondsLeft <= 0) {
+
+        clearInterval(journeyCheckInterval);
+        closeJourneyCheckIn();
+
+        showToast(
+          "No check-in received — SOS triggered automatically.",
+          "danger"
+        );
+
+        // Same emergency flow as pressing the SOS button, so the
+        // journey's trusted contact receives the same live-location alert.
+        activateSOS("journey-timeout");
+
+        finishJourney("Auto-SOS (missed check-in)");
+
+      }
+
+    }, 1000);
+}
+
+function closeJourneyCheckIn() {
+
+  clearInterval(journeyCheckInterval);
+
+  const modal =
+    document.getElementById("journeyCheckModal");
+
+  if (modal) {
+    modal.classList.remove("active");
+    modal.classList.remove("show");
+  }
+}
+
+function initJourneyCheckIn() {
+
+  const safeBtn =
+    document.getElementById("journeyCheckSafeBtn");
+
+  const sosBtn =
+    document.getElementById("journeyCheckSOSBtn");
+
+  if (safeBtn) {
+    safeBtn.addEventListener("click", () => {
+      closeJourneyCheckIn();
+      markJourneySafe();
+    });
+  }
+
+  if (sosBtn) {
+    sosBtn.addEventListener("click", () => {
+      closeJourneyCheckIn();
+      activateSOS("journey-timeout");
+      finishJourney("SOS triggered manually");
+    });
+  }
 }
 
 function updateJourneyTimer() {
@@ -461,11 +563,245 @@ function initRouteMap() {
       }
     ).addTo(routeMap);
 
+    renderDangerZonesOnMap();
+
   }
 
   setTimeout(() => {
     routeMap.invalidateSize();
   }, 200);
+}
+
+
+/* =========================================================
+   ZONE EMOJI MAP
+   ========================================================= */
+
+const CONCERN_EMOJI = {
+  "Poor Lighting": "💡",
+  "Poor CCTV": "📹",
+  "Overcrowding": "👥",
+  "Isolation": "🌳",
+  "Low Footfall": "👣",
+  "Eve-teasing hotspot": "😠",
+  "Harassment Reports": "🚫",
+  "Limited Transport": "🚌"
+};
+
+function getZoneEmoji(zone) {
+
+  if (zone.type === "concern") {
+    return CONCERN_EMOJI[zone.concern] || "⚠️";
+  }
+
+  const crime = (zone.crime || "").toLowerCase();
+
+  if (
+    crime.includes("rape") ||
+    crime.includes("murder") ||
+    crime.includes("kidnap")
+  ) {
+    return "🚨";
+  }
+
+  if (
+    crime.includes("molest") ||
+    crime.includes("assault") ||
+    crime.includes("disrobing") ||
+    crime.includes("abuse")
+  ) {
+    return "⚠️";
+  }
+
+  if (crime.includes("harass")) {
+    return "📢";
+  }
+
+  return "🔴";
+}
+
+function getZoneColor(level) {
+
+  if (level === "high") return "#e8445f";
+  if (level === "medium") return "#f59e0b";
+  return "#6d8cff";
+}
+
+
+/* =========================================================
+   DRAW DANGER ZONES + HELP POINTS ON MAP
+   ========================================================= */
+
+let dangerZoneLayerGroup = null;
+
+function renderDangerZonesOnMap() {
+
+  if (!routeMap) return;
+
+  // Clear any existing zone layer group first (safe to call more than once)
+  if (dangerZoneLayerGroup && routeMap.hasLayer(dangerZoneLayerGroup)) {
+    routeMap.removeLayer(dangerZoneLayerGroup);
+  }
+
+  dangerZoneLayerGroup = L.layerGroup();
+
+  dangerZones.forEach(zone => {
+
+    const color = getZoneColor(zone.level);
+    const emoji = getZoneEmoji(zone);
+
+    const circle = L.circle(
+      [zone.lat, zone.lng],
+      {
+        radius: zone.radius,
+        color: color,
+        weight: 1,
+        fillColor: color,
+        fillOpacity: 0.15
+      }
+    );
+
+    const emojiIcon = L.divIcon({
+      className: "zone-emoji-icon",
+      html: `<span class="zone-emoji zone-emoji-${zone.level}">${emoji}</span>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+
+    const emojiMarker = L.marker(
+      [zone.lat, zone.lng],
+      { icon: emojiIcon }
+    );
+
+    const popupHTML = buildZonePopup(zone, emoji);
+
+    circle.bindPopup(popupHTML);
+    emojiMarker.bindPopup(popupHTML);
+
+    circle.addTo(dangerZoneLayerGroup);
+    emojiMarker.addTo(dangerZoneLayerGroup);
+
+  });
+
+  helpPoints.forEach(point => {
+
+    const helpIcon = L.divIcon({
+      className: "zone-emoji-icon",
+      html: `<span class="zone-emoji zone-emoji-help">🟢</span>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+
+    const marker = L.marker(
+      [point.lat, point.lng],
+      { icon: helpIcon }
+    );
+
+    marker.bindPopup(`
+      <strong>🟢 ${escapeHTML(point.name)}</strong>
+    `);
+
+    marker.addTo(dangerZoneLayerGroup);
+
+  });
+
+  dangerZoneLayerGroup.addTo(routeMap);
+
+  updateZoneStats();
+}
+
+function buildZonePopup(zone, emoji) {
+
+  if (zone.type === "concern") {
+
+    const collegeLine = zone.college
+      ? `<br><small>🎓 Near: ${escapeHTML(zone.college)}</small>`
+      : "";
+
+    const psLine = zone.policeStation
+      ? `<br><small>👮 Nearest PS: ${escapeHTML(zone.policeStation)}</small>`
+      : "";
+
+    return `
+      <strong>${emoji} ${escapeHTML(zone.concern)} (${escapeHTML(cap(zone.level))} concern)</strong>
+      <br><small>${escapeHTML(zone.area || "")}</small>
+      ${zone.note ? `<br><small>${escapeHTML(zone.note)}</small>` : ""}
+      ${collegeLine}
+      ${psLine}
+      <br><small style="opacity:.7">Preliminary research indicator — needs field verification.</small>
+    `;
+  }
+
+  const yearLine = zone.year ? `${zone.year} · ` : "";
+
+  const sourceLine = zone.source
+    ? `<br><small>Source: ${escapeHTML(zone.source)}</small>`
+    : "";
+
+  const linkLine = zone.url
+    ? `<br><a href="${zone.url}" target="_blank" rel="noopener">Read report ↗</a>`
+    : "";
+
+  return `
+    <strong>${emoji} ${zone.level === "high" ? "Reported concern" : "Caution"}</strong>
+    <br>${yearLine}${escapeHTML(zone.crime)}
+    <br><small>${escapeHTML(zone.area || "")}</small>
+    ${zone.note ? `<br><small>${escapeHTML(zone.note)}</small>` : ""}
+    ${sourceLine}
+    ${linkLine}
+    <br><small style="opacity:.7">Approximate area only — not an exact location.</small>
+  `;
+}
+
+function cap(str) {
+  if (!str) return "";
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+
+/* =========================================================
+   ZONE STATS (dashboard + admin)
+   ========================================================= */
+
+function updateZoneStats() {
+
+  const highCount =
+    dangerZones.filter(z => z.level === "high").length;
+
+  const mediumCount =
+    dangerZones.filter(z => z.level === "medium").length;
+
+  const zoneCountEl =
+    document.getElementById("zoneCount");
+
+  if (zoneCountEl) {
+    zoneCountEl.textContent =
+      dangerZones.length;
+  }
+
+  const redCountEl =
+    document.querySelector(".zone-summary .red-bg");
+
+  if (redCountEl) {
+    redCountEl.parentElement.querySelector("strong").textContent =
+      highCount;
+  }
+
+  const orangeCountEl =
+    document.querySelector(".zone-summary .orange-bg");
+
+  if (orangeCountEl) {
+    orangeCountEl.parentElement.querySelector("strong").textContent =
+      mediumCount;
+  }
+
+  const greenCountEl =
+    document.querySelector(".zone-summary .green-bg");
+
+  if (greenCountEl) {
+    greenCountEl.parentElement.querySelector("strong").textContent =
+      helpPoints.length;
+  }
 }
 
 
@@ -947,57 +1283,1994 @@ async function requestRoutes(
 
 
 /* =========================================================
-   DEMO SAFETY DATA
+   REPORTED DANGER ZONES (from research sheets)
    ========================================================= */
 
-const safetyZones = [
+const crimeZones = [
+
+  /* Source: publicly reported news coverage (Times of India, NDTV,
+     Hindustan Times, Indian Express, NHRC) of sexual-offence cases in
+     Noida / Greater Noida. Coordinates are approximate sector, society
+     or area centroids taken from a research sheet — NOT exact crime-scene
+     addresses. Used to shade broad caution areas on the map, not to
+     identify any individual or exact spot. */
 
   {
-    lat: 28.4655,
-    lng: 77.5040,
+    lat: 28.586,
+    lng: 77.314,
     radius: 450,
     level: "high",
-    reason:
-      "Demo reported-concern indicator"
+    type: "crime",
+    year: 2021,
+    crime: "Rape",
+    area: "Sector 15",
+    source: "Times of India",
+    note: "Delhi woman; zero FIR transferred to Sector 20 PS",
+    url: null
   },
 
   {
-    lat: 28.4742,
-    lng: 77.5128,
-    radius: 350,
-    level: "medium",
-    reason:
-      "Demo caution indicator"
-  },
-
-  {
-    lat: 28.4598,
-    lng: 77.5185,
-    radius: 300,
+    lat: 28.586,
+    lng: 77.314,
+    radius: 450,
     level: "high",
-    reason:
-      "Demo repeated-concern indicator"
-  }
+    type: "crime",
+    year: 2021,
+    crime: "Rape of minor",
+    area: "Sector 15",
+    source: "Times of India",
+    note: "Tutor convicted in 2025; incident reported as 17 Mar 2021",
+    url: null
+  },
+
+  {
+    lat: 28.568,
+    lng: 77.364,
+    radius: 550,
+    level: "high",
+    type: "crime",
+    year: 2021,
+    crime: "Rape of minor / kidnapping",
+    area: "Sector 49 area",
+    source: "Times of India",
+    note: "15-year-old case; reported incident in 2021",
+    url: null
+  },
+
+  {
+    lat: 28.57,
+    lng: 77.34,
+    radius: 650,
+    level: "high",
+    type: "crime",
+    year: 2022,
+    crime: "Sexual assault / death investigation",
+    area: "Noida (hotel; exact location not confirmed)",
+    source: "NDTV",
+    note: "IT professional found dead; rape case registered",
+    url: null
+  },
+
+  {
+    lat: 28.536,
+    lng: 77.391,
+    radius: 550,
+    level: "high",
+    type: "crime",
+    year: 2022,
+    crime: "Gang rape",
+    area: "Phase 2",
+    source: "NDTV",
+    note: "Incident dated 21 Jul 2022",
+    url: null
+  },
+
+  {
+    lat: 28.535,
+    lng: 77.37,
+    radius: 650,
+    level: "high",
+    type: "crime",
+    year: 2022,
+    crime: "Alleged rape case",
+    area: "Sector 128 area",
+    source: "NDTV / Times of India",
+    note: "Executive accused; location publicly reported as a condominium",
+    url: null
+  },
+
+  {
+    lat: 28.586,
+    lng: 77.344,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2022,
+    crime: "Rape of minor",
+    area: "Sector 25A",
+    source: "Times of India / NDTV",
+    note: "12-year-old schoolgirl; reported 27 Jul 2022",
+    url: null
+  },
+
+  {
+    lat: 28.5279,
+    lng: 77.3787,
+    radius: 450,
+    level: "medium",
+    type: "crime",
+    year: 2022,
+    crime: "Molestation / assault",
+    area: "Sector 93B",
+    source: "Times of India",
+    note: "Shrikant Tyagi case; report concerns alleged molestation/assault of a woman resident.",
+    url: "https://timesofindia.indiatimes.com/city/noida/noida-neta-in-palm-tree-row-put-up-government-logo-on-car/articleshow/93401709.cms"
+  },
+
+  {
+    lat: 28.575,
+    lng: 77.402,
+    radius: 550,
+    level: "high",
+    type: "crime",
+    year: 2022,
+    crime: "Rape and murder of minor",
+    area: "Sorkha",
+    source: "Times of India",
+    note: "14-year-old girl; CBI took over probe",
+    url: null
+  },
+
+  {
+    lat: 28.472,
+    lng: 77.514,
+    radius: 450,
+    level: "medium",
+    type: "crime",
+    year: 2023,
+    crime: "Sexual harassment / assault",
+    area: "Beta 2",
+    source: "Times of India",
+    note: "Teacher alleged assault and intimidation by school owner",
+    url: null
+  },
+
+  {
+    lat: 28.474,
+    lng: 77.513,
+    radius: 650,
+    level: "high",
+    type: "crime",
+    year: 2023,
+    crime: "Rape",
+    area: "Greater Noida (society; exact sector not confirmed)",
+    source: "Indian Express",
+    note: "19-year-old; delivery worker accused",
+    url: null
+  },
+
+  {
+    lat: 28.581,
+    lng: 77.41,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2023,
+    crime: "Rape of woman with disability",
+    area: "Sector 113 police-station area",
+    source: "Times of India",
+    note: "Incident dated 30 Jul 2023",
+    url: null
+  },
+
+  {
+    lat: 28.57,
+    lng: 77.322,
+    radius: 450,
+    level: "medium",
+    type: "crime",
+    year: 2024,
+    crime: "Harassment",
+    area: "Sector 18",
+    source: "Hindustan Times",
+    note: "25-year-old woman waiting for a cab",
+    url: null
+  },
+
+  {
+    lat: 28.582,
+    lng: 77.331,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2024,
+    crime: "Rape of minor",
+    area: "Sector 20",
+    source: "Hindustan Times",
+    note: "6-year-old girl; incident reported 8 Apr 2024",
+    url: null
+  },
+
+  {
+    lat: 28.615,
+    lng: 77.367,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2024,
+    crime: "Gang rape",
+    area: "Sector 58",
+    source: "Hindustan Times",
+    note: "Reported 15 Feb 2024",
+    url: null
+  },
+
+  {
+    lat: 28.5717,
+    lng: 77.3315,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2025,
+    crime: "Sexual assault of minor",
+    area: "Sector 21",
+    source: "Hindustan Times",
+    note: "Nine-year-old girl; three accused arrested; FIR at Sector 20 police station.",
+    url: "https://www.hindustantimes.com/cities/noida-news/girl-9-raped-by-father-s-friends-in-noida-sector-21-three-arrested-101750356732174.html"
+  },
+
+  {
+    lat: 28.5862,
+    lng: 77.3427,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2025,
+    crime: "Attempted disrobing / molestation of minor",
+    area: "Sector 25A",
+    source: "Times of India",
+    note: "Five-year-old girl; accused allegedly took her behind Spice Mall and tried to undress her.",
+    url: "https://timesofindia.indiatimes.com/city/noida/45-year-old-who-tried-to-disrobe-5-year-old-near-spice-mall-held/articleshow/123643208.cms"
+  },
+
+  {
+    lat: 28.586,
+    lng: 77.344,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2025,
+    crime: "Molestation / attempted disrobing of child",
+    area: "Sector 25A",
+    source: "Times of India",
+    note: "Reported 2 Sep 2025",
+    url: null
+  },
+
+  {
+    lat: 28.566,
+    lng: 77.349,
+    radius: 450,
+    level: "medium",
+    type: "crime",
+    year: 2025,
+    crime: "Sexual harassment / assault",
+    area: "Sector 39",
+    source: "Times of India",
+    note: "Nurse allegedly harassed on 18 Aug 2025",
+    url: null
+  },
+
+  {
+    lat: 28.5658,
+    lng: 77.35,
+    radius: 450,
+    level: "medium",
+    type: "crime",
+    year: 2025,
+    crime: "Sexual harassment / molestation",
+    area: "Sector 39",
+    source: "Times of India",
+    note: "Nurse allegedly molested by a patient's attendant inside the women's ward on Aug. 18, 2025.",
+    url: "https://timesofindia.indiatimes.com/city/noida/nurse-sexually-harassed-by-patients-kin-at-noida-district-hospital-1-held/articleshow/123394662.cms"
+  },
+
+  {
+    lat: 28.557,
+    lng: 77.353,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2025,
+    crime: "Sexual abuse of minor",
+    area: "Sector 46",
+    source: "Times of India",
+    note: "Abuse occurred over several years; conviction in May 2025",
+    url: null
+  },
+
+  {
+    lat: 28.535,
+    lng: 77.375,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2025,
+    crime: "Woman's body found / murder investigation",
+    area: "Sector 82",
+    source: "Times of India",
+    note: "Dismembered body discovered Nov 2025",
+    url: null
+  },
+
+  {
+    lat: 28.571,
+    lng: 77.337,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2025,
+    crime: "Woman murdered; rape allegation",
+    area: "Sector 94",
+    source: "Hindustan Times",
+    note: "Reported 22 Jan 2022",
+    url: null
+  },
+
+  {
+    lat: 28.595,
+    lng: 77.441,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2026,
+    crime: "Rape and murder of minor",
+    area: "Ecotech 3",
+    source: "Times of India",
+    note: "Six-year-old girl; body reportedly found near pond-side bushes. Exact spot not publicly published.",
+    url: "https://timesofindia.indiatimes.com/city/noida/man-held-for-six-year-olds-rape-murder-killed-in-police-encounter/articleshow/133618755.cms"
+  },
+
+  {
+    lat: 28.595,
+    lng: 77.441,
+    radius: 550,
+    level: "high",
+    type: "crime",
+    year: 2026,
+    crime: "Rape and murder of minor",
+    area: "Ecotech 3, Greater Noida",
+    source: "Times of India / Hindustan Times",
+    note: "6-year-old girl; reported Aug 2026",
+    url: null
+  },
+
+  {
+    lat: 28.464,
+    lng: 77.508,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2026,
+    crime: "Gang rape",
+    area: "Pari Chowk",
+    source: "NHRC / Hindustan Times",
+    note: "Minor allegedly assaulted after boarding a sleeper bus near Pari Chowk on Aug. 4, 2026; the assault continued while the bus travelled toward Delhi.",
+    url: "https://nhrc.nic.in/media/press-release/nhrc%2C-india-takes-suo-motu-cognizance-of-the-reported-sexual-assault-of-a-minor-girl-by-a-bus-driver-and-conductor-in-greater-noida%2C-uttar-pradesh"
+  },
+
+  {
+    lat: 28.464,
+    lng: 77.508,
+    radius: 450,
+    level: "high",
+    type: "crime",
+    year: 2026,
+    crime: "Gang rape",
+    area: "Pari Chowk, Greater Noida",
+    source: "NHRC / Indian Express / Economic Times",
+    note: "16-year-old; incident dated 4 Aug 2026; bus travelled toward Delhi",
+    url: null
+  },
+
+  {
+    lat: 28.5713,
+    lng: 77.4321,
+    radius: 700,
+    level: "high",
+    type: "crime",
+    year: 2022,
+    crime: "Alleged rape / assault complaint",
+    area: "Bisrakh, Greater Noida West",
+    source: "Times of India",
+    note: "Police reported an alleged rape/assault complaint at Bisrakh police station; location reported broadly as Greater Noida West.",
+    url: null
+  },
+
+  {
+    lat: 28.6085,
+    lng: 77.391,
+    radius: 700,
+    level: "high",
+    type: "crime",
+    year: 2023,
+    crime: "Attempted rape / sexual assault",
+    area: "High-rise complex, Noida Extension",
+    source: "Times of India",
+    note: "A 19-year-old woman was allegedly sexually assaulted by a delivery worker in a high-rise residential complex.",
+    url: null
+  },
+
+  {
+    lat: 28.5679,
+    lng: 77.3268,
+    radius: 450,
+    level: "medium",
+    type: "crime",
+    year: 2024,
+    crime: "Harassment",
+    area: "Near Mall of India, Sector 18",
+    source: "Hindustan Times",
+    note: "A woman reported being harassed near Mall of India; Noida Police took suo motu cognisance.",
+    url: null
+  },
+
+  {
+    lat: 28.494,
+    lng: 77.687,
+    radius: 800,
+    level: "high",
+    type: "crime",
+    year: 2024,
+    crime: "Rape of minor",
+    area: "Jarcha",
+    source: "Hindustan Times",
+    note: "Alleged rape of a five-year-old girl; accused allegedly took her to a field about 500 metres from her home.",
+    url: null
+  },
+
+  {
+    lat: 28.5168,
+    lng: 77.4874,
+    radius: 700,
+    level: "high",
+    type: "crime",
+    year: 2024,
+    crime: "Gang rape",
+    area: "Greater Noida / Surajpur area",
+    source: "Hindustan Times",
+    note: "Gang-rape case registered in December 2023; proceedings against alleged gangster and associates; nine arrests reported by Jan 2024.",
+    url: null
+  },
 
 ];
+
+
+
+const concernZones = [
+
+  /* Source: preliminary campus-safety research sheet covering areas
+     around Delhi colleges/universities — lighting, CCTV, crowding,
+     isolation and transport-access indicators (not individual crime
+     reports). Indicator level is a preliminary research rating and
+     needs field verification. */
+
+  {
+    lat: 28.63394,
+    lng: 77.21964,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Connaught Place Inner Circle",
+    college: "Ramjas College / DU Central",
+    policeStation: "Connaught Place PS",
+    note: "High tourist footfall after 8PM, narrow radial lanes poorly lit, eve-teasing near Palika."
+  },
+
+  {
+    lat: 28.64273,
+    lng: 77.22207,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "New Delhi Railway Station Ajmeri Gate",
+    college: "Zakir Husain Delhi College",
+    policeStation: "Paharganj PS",
+    note: "Exit towards Ajmeri Gate deserted post 10PM, auto stand harassment reports."
+  },
+
+  {
+    lat: 28.66792,
+    lng: 77.22962,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Kashmere Gate ISBT",
+    college: "IGDTUW",
+    policeStation: "Kashmere Gate PS",
+    note: "Interstate buses, women wait long in isolated bay area, poor CCTV coverage."
+  },
+
+  {
+    lat: 28.658,
+    lng: 77.228,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Chandni Chowk Metro",
+    college: "Hansraj College",
+    policeStation: "Kotwali PS",
+    note: "Extreme crowding during festivals, pickpocketing + harassment in lanes."
+  },
+
+  {
+    lat: 28.6517,
+    lng: 77.191,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Karol Bagh Ajmal Khan Road",
+    college: "Sri Guru Nanak Dev Khalsa College",
+    policeStation: "Karol Bagh PS",
+    note: "Market crowd, comments near garment shops, low police visibility evenings."
+  },
+
+  {
+    lat: 28.57786,
+    lng: 77.23876,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Harassment Reports",
+    area: "Lajpat Nagar Market",
+    college: "Gargi College",
+    policeStation: "Lajpat Nagar PS",
+    note: "Central market eve-teasing, follow-up incidents reported by students."
+  },
+
+  {
+    lat: 28.57788,
+    lng: 77.19899,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Sarojini Nagar Market",
+    college: "Jesus & Mary College",
+    policeStation: "Sarojini Nagar PS",
+    note: "Bargain market overcrowding, poor exit routes, harassment in rush."
+  },
+
+  {
+    lat: 28.557,
+    lng: 77.173,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Munirka Village",
+    college: "JNU",
+    policeStation: "Vasant Vihar PS",
+    note: "Narrow lanes, no streetlights interior, JNU students avoid after 9PM."
+  },
+
+  {
+    lat: 28.552,
+    lng: 77.187,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Isolation",
+    area: "Ber Sarai",
+    college: "IIT Delhi",
+    policeStation: "Vasant Vihar PS",
+    note: "Coaching hub, isolated bylanes between Ber Sarai & JNU road."
+  },
+
+  {
+    lat: 28.55345,
+    lng: 77.19416,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Hauz Khas Village",
+    college: "IIT Delhi / NIFT",
+    policeStation: "Hauz Khas PS",
+    note: "Nightlife area, poorly lit exit to lake, harassment after parties."
+  },
+
+  {
+    lat: 28.5355,
+    lng: 77.21,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "Malviya Nagar Market",
+    college: "Sri Aurobindo College",
+    policeStation: "Malviya Nagar PS",
+    note: "Inner market low footfall evenings, follow cases near Shivalik."
+  },
+
+  {
+    lat: 28.523,
+    lng: 77.211,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Saket - Select Citywalk Area",
+    college: "Saket - Shaheed Bhagat Singh College",
+    policeStation: "Saket PS",
+    note: "Mall area safe but metro last mile auto issue post 10PM."
+  },
+
+  {
+    lat: 28.5244,
+    lng: 77.1855,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Mehrauli Village",
+    college: "IGNOU Main Campus",
+    policeStation: "Mehrauli PS",
+    note: "Heritage area, no CCTV in internal chowk, isolated after 8PM."
+  },
+
+  {
+    lat: 28.55661,
+    lng: 77.06556,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Dwarka Sector 21 Metro",
+    college: "NSUT Dwarka",
+    policeStation: "Dwarka North PS",
+    note: "Last metro interchange, deserted platforms, long walk to airport road."
+  },
+
+  {
+    lat: 28.589,
+    lng: 77.06,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Dwarka Sector 12 Market",
+    college: "Deen Dayal Upadhyaya College",
+    policeStation: "Dwarka South PS",
+    note: "Market shuts early, residential pocket dark spots near parks."
+  },
+
+  {
+    lat: 28.619,
+    lng: 77.06,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Uttam Nagar Terminal",
+    college: "Bhagwan Parshuram Institute",
+    policeStation: "Uttam Nagar PS",
+    note: "E-rickshaw overcharging, harassment at terminal after 9PM."
+  },
+
+  {
+    lat: 28.628,
+    lng: 77.085,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Janakpuri District Centre",
+    college: "Maharaja Surajmal Institute",
+    policeStation: "Janakpuri PS",
+    note: "CCTVs non-functional in DDA market, moderate safety day time."
+  },
+
+  {
+    lat: 28.646,
+    lng: 77.12,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Rajouri Garden Market",
+    college: "Rajdhani College",
+    policeStation: "Rajouri Garden PS",
+    note: "TDI mall road eve-teasing, bikers passing comments."
+  },
+
+  {
+    lat: 28.669,
+    lng: 77.124,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "Punjabi Bagh Club Road",
+    college: "Shivaji College",
+    policeStation: "Punjabi Bagh PS",
+    note: "Residential, low footfall night, street dogs + dark parks."
+  },
+
+  {
+    lat: 28.74228,
+    lng: 77.13721,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Rohini Sector 18",
+    college: "Delhi Technological University",
+    policeStation: "Rohini South PS",
+    note: "Metro feeder isolated, poor lighting near Japanese Park."
+  },
+
+  {
+    lat: 28.717,
+    lng: 77.135,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Rohini Sector 15",
+    college: "Tecnia Institute",
+    policeStation: "Rohini North PS",
+    note: "Interior sectors dark, chain snatching + harassment anecdotes."
+  },
+
+  {
+    lat: 28.696,
+    lng: 77.132,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Pitampura TV Tower Road",
+    college: "Keshav Mahavidyalaya",
+    policeStation: "Pitampura PS",
+    note: "TV tower road wide but CCTV gaps near Dilli Haat."
+  },
+
+  {
+    lat: 28.71053,
+    lng: 77.21442,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Harassment Reports",
+    area: "Mukherjee Nagar",
+    college: "Hindu College / DU North",
+    policeStation: "Mukherjee Nagar PS",
+    note: "UPSC hub, landlord harassment, overcrowded PG lanes."
+  },
+
+  {
+    lat: 28.702,
+    lng: 77.205,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Isolation",
+    area: "Timarpur",
+    college: "Daulat Ram College",
+    policeStation: "Timarpur PS",
+    note: "Yamuna belt isolated, DU students report unsafe shortcuts."
+  },
+
+  {
+    lat: 28.634,
+    lng: 77.277,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Laxmi Nagar Metro",
+    college: "Shaheed Sukhdev College",
+    policeStation: "Laxmi Nagar PS",
+    note: "Coaching crowd, metro exit overcrowding, eve-teasing daily."
+  },
+
+  {
+    lat: 28.64,
+    lng: 77.292,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Preet Vihar Market",
+    college: "Ambedkar University",
+    policeStation: "Preet Vihar PS",
+    note: "Market safe daytime, last mile issue after 9:30PM."
+  },
+
+  {
+    lat: 28.65356,
+    lng: 77.31373,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Anand Vihar ISBT",
+    college: "LBS Institute",
+    policeStation: "Anand Vihar PS",
+    note: "Interstate terminal, women stranded late, poor help desk."
+  },
+
+  {
+    lat: 28.675,
+    lng: 77.285,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Seelampur Market",
+    college: "Shyam Lal College",
+    policeStation: "Seelampur PS",
+    note: "Congested market, frequent eve-teasing near metro pillars."
+  },
+
+  {
+    lat: 28.673,
+    lng: 77.286,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Shahdara Metro Station",
+    college: "Vivekananda College",
+    policeStation: "Shahdara PS",
+    note: "Old Delhi side exit dark, harassment near bus stand."
+  },
+
+  {
+    lat: 28.632,
+    lng: 77.199,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Mandir Marg - Central Ridge",
+    college: "St. Stephen's Hospital Nursing",
+    policeStation: "Mandir Marg PS",
+    note: "Ridge forest isolated, no lighting on walking tracks, avoid after sunset."
+  },
+
+  {
+    lat: 28.628,
+    lng: 77.239,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "ITO - Tilak Marg",
+    college: "Delhi College of Arts",
+    policeStation: "Tilak Marg PS",
+    note: "Office area deserted after 7PM, low footfall near Feroz Shah Road."
+  },
+
+  {
+    lat: 28.629,
+    lng: 77.225,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Barakhamba Road",
+    college: "Modern School Barakhamba",
+    policeStation: "Barakhamba PS",
+    note: "Corporate area, CCTV present but blind spots near parking."
+  },
+
+  {
+    lat: 28.641,
+    lng: 77.24,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Harassment Reports",
+    area: "Daryaganj - Netaji Subhash Marg",
+    college: "Zakir Husain College",
+    policeStation: "Daryaganj PS",
+    note: "Book market harassment, narrow footpaths, no street lights."
+  },
+
+  {
+    lat: 28.548,
+    lng: 77.203,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Shahpur Jat",
+    college: "NIFT Delhi",
+    policeStation: "Hauz Khas PS",
+    note: "Designer lane, interior gullies very dark, harassment post 9PM."
+  },
+
+  {
+    lat: 28.559,
+    lng: 77.206,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "Green Park Market",
+    college: "Lady Shri Ram College",
+    policeStation: "Safdarjung Enclave PS",
+    note: "Posh market, relatively safe but low footfall late night."
+  },
+
+  {
+    lat: 28.525,
+    lng: 77.155,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Isolation",
+    area: "Vasant Kunj C Block",
+    college: "JIMS Vasant Kunj",
+    policeStation: "Vasant Kunj North PS",
+    note: "Forest edge, isolated farm roads, transport scarce."
+  },
+
+  {
+    lat: 28.552,
+    lng: 77.12,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Mahipalpur Highway",
+    college: "Maharaja Agrasen College",
+    policeStation: "Vasant Kunj South PS",
+    note: "NH-48 service lane, trucks halt, poor lighting, harassment reports."
+  },
+
+  {
+    lat: 28.705,
+    lng: 77.175,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Azadpur Mandi",
+    college: "Swami Shraddhanand College",
+    policeStation: "Adarsh Nagar PS",
+    note: "Asia's largest mandi, overcrowding, unsafe for women workers early morning."
+  },
+
+  {
+    lat: 28.702,
+    lng: 77.186,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Model Town II",
+    college: "Ramjas College",
+    policeStation: "Model Town PS",
+    note: "Residential, CCTV in market but not in parks."
+  },
+
+  {
+    lat: 28.671,
+    lng: 77.253,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Shastri Park",
+    college: "University College of Medical Sciences",
+    policeStation: "Shastri Park PS",
+    note: "Yamuna Khadar isolated, no street lights near JJ cluster."
+  },
+
+  {
+    lat: 28.561,
+    lng: 77.281,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Jamia Nagar - Batla House",
+    college: "Jamia Millia Islamia",
+    policeStation: "Jamia Nagar PS",
+    note: "Student area, bikers eve-teasing near Zakir Nagar lanes."
+  },
+
+  {
+    lat: 28.537,
+    lng: 77.284,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Okhla Industrial Area Phase II",
+    college: "Jamia Hamdard",
+    policeStation: "Okhla Industrial Area PS",
+    note: "Factories shut by 7PM, deserted, no lighting interior roads."
+  },
+
+  {
+    lat: 28.5485,
+    lng: 77.251,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Harassment Reports",
+    area: "Nehru Place Market",
+    college: "Ramanujan College",
+    policeStation: "Kalkaji PS",
+    note: "Electronics market, harassment by shop touts, low police presence."
+  },
+
+  {
+    lat: 28.538,
+    lng: 77.26,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Kalkaji Main Road",
+    college: "Deshbandhu College",
+    policeStation: "Kalkaji PS",
+    note: "Temple road overcrowding, relatively safe due to police picket."
+  },
+
+  {
+    lat: 28.549,
+    lng: 77.239,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Greater Kailash M Block",
+    college: "Lady Shri Ram College",
+    policeStation: "Greater Kailash PS",
+    note: "Posh market, last mile auto issue but CCTV good."
+  },
+
+  {
+    lat: 28.575,
+    lng: 77.233,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Defence Colony Flyover",
+    college: "South Delhi Polytechnic",
+    policeStation: "Defence Colony PS",
+    note: "Under flyover dark, harassment near bus stop evenings."
+  },
+
+  {
+    lat: 28.686,
+    lng: 77.22,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Isolation",
+    area: "Civil Lines - Rajpur Road",
+    college: "IP College for Women",
+    policeStation: "Civil Lines PS",
+    note: "Bungalow zone, isolated roads, low footfall but police patrolling high."
+  },
+
+  {
+    lat: 28.849,
+    lng: 77.096,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Narela Industrial Area",
+    college: "Delhi Institute of Tool Engineering",
+    policeStation: "Narela PS",
+    note: "Outer Delhi, very poor lighting, no public transport after 8PM."
+  },
+
+  {
+    lat: 28.795,
+    lng: 77.05,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Bawana",
+    college: "Aditi Mahavidyalaya",
+    policeStation: "Bawana PS",
+    note: "JJ resettlement, isolated stretches, harassment on village roads."
+  },
+
+  {
+    lat: 28.609,
+    lng: 77.002,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Najafgarh Main Market",
+    college: "Bhagat Singh College Najafgarh",
+    policeStation: "Najafgarh PS",
+    note: "Rural-urban mix, eve-teasing near bus terminal, poor CCTV."
+  },
+
+  {
+    lat: 28.63151,
+    lng: 77.21823,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Connaught Place Block A",
+    college: "St. Stephen's College (DU)",
+    policeStation: "Connaught Place PS",
+    note: "Block A colonial arcade, tourist crowd, poor exit signage night."
+  },
+
+  {
+    lat: 28.63284,
+    lng: 77.22012,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Harassment Reports",
+    area: "Connaught Place Block B",
+    college: "Hindu College DU",
+    policeStation: "Connaught Place PS",
+    note: "Block B inner lane bars, harassment near Palika gate 3."
+  },
+
+  {
+    lat: 28.63283,
+    lng: 77.21949,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Rajiv Chowk Metro Gate 3",
+    college: "Delhi School of Journalism",
+    policeStation: "Barakhamba PS",
+    note: "Busiest metro interchange, overcrowding peak hours, eve-teasing at gates."
+  },
+
+  {
+    lat: 28.62578,
+    lng: 77.23451,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "Mandi House",
+    college: "National School of Drama",
+    policeStation: "Tilak Marg PS",
+    note: "Cultural hub deserted after shows, poor lighting towards Ferozshah Road."
+  },
+
+  {
+    lat: 28.64002,
+    lng: 77.24152,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Delhi Gate",
+    college: "Zakir Husain Delhi College",
+    policeStation: "Daryaganj PS",
+    note: "Historic gate junction dark, high speed traffic, harassment near bus stop."
+  },
+
+  {
+    lat: 28.65074,
+    lng: 77.23331,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Jama Masjid Gate 1",
+    college: "Jamia Millia Islamia - Urdu Dept",
+    policeStation: "Jama Masjid PS",
+    note: "Friday crowd extreme, narrow lanes Meena Bazaar, pickpocket + harassment."
+  },
+
+  {
+    lat: 28.65616,
+    lng: 77.24102,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Red Fort - Lahori Gate",
+    college: "Ambedkar University - Kashmere Gate",
+    policeStation: "Kotwali PS",
+    note: "Tourist heavy, auto touts harassment, poor CCTV at parking."
+  },
+
+  {
+    lat: 28.64552,
+    lng: 77.21651,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Harassment Reports",
+    area: "Paharganj Main Bazar",
+    college: "Deshbandhu College (Evening)",
+    policeStation: "Paharganj PS",
+    note: "Backpacker lane, late night harassment, narrow lodging lanes unsafe."
+  },
+
+  {
+    lat: 28.65101,
+    lng: 77.19053,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Karol Bagh Metro Station",
+    college: "Kalindi College",
+    policeStation: "Karol Bagh PS",
+    note: "Metro exit B crowd, comments near market entry, poor last mile lighting."
+  },
+
+  {
+    lat: 28.63892,
+    lng: 77.18451,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Rajinder Nagar Old",
+    college: "Shri Ram College of Commerce",
+    policeStation: "Rajinder Nagar PS",
+    note: "UPSC coaching lanes isolated evenings, PG harassment reports."
+  },
+
+  {
+    lat: 28.64652,
+    lng: 77.17102,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Patel Nagar Metro",
+    college: "Vivekananda College",
+    policeStation: "Patel Nagar PS",
+    note: "West Patel Nagar market interior lanes dark after 9PM."
+  },
+
+  {
+    lat: 28.65353,
+    lng: 77.15751,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Shadipur Depot",
+    college: "Rajdhani College",
+    policeStation: "Patel Nagar PS",
+    note: "DTC depot area deserted, women wait long for e-rickshaw."
+  },
+
+  {
+    lat: 28.65102,
+    lng: 77.14052,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Kirti Nagar Industrial Area",
+    college: "Shivaji College",
+    policeStation: "Kirti Nagar PS",
+    note: "Furniture market shuts early, deserted interior roads post 8PM."
+  },
+
+  {
+    lat: 28.65752,
+    lng: 77.14201,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Moti Nagar",
+    college: "Shivaji College",
+    policeStation: "Moti Nagar PS",
+    note: "DLF industrial pockets CCTV gaps, harassment near metro pillars."
+  },
+
+  {
+    lat: 28.64901,
+    lng: 77.12602,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "Ramesh Nagar Metro",
+    college: "Rajdhani College",
+    policeStation: "Rajouri Garden PS",
+    note: "Residential metro exit low footfall late night, relatively safe."
+  },
+
+  {
+    lat: 28.63952,
+    lng: 77.11052,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Tagore Garden Metro",
+    college: "JDM College",
+    policeStation: "Tagore Garden PS",
+    note: "Metro footbridge eve-teasing, bikers near ring road."
+  },
+
+  {
+    lat: 28.63552,
+    lng: 77.10602,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Subhash Nagar Metro",
+    college: "Sri Aurobindo College (Evening)",
+    policeStation: "Tagore Garden PS",
+    note: "Market shuts early, park dark spots near metro."
+  },
+
+  {
+    lat: 28.63201,
+    lng: 77.10053,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Tilak Nagar Market",
+    college: "Guru Gobind Singh College",
+    policeStation: "Tilak Nagar PS",
+    note: "Main market overcrowding Sundays, harassment near shops."
+  },
+
+  {
+    lat: 28.62152,
+    lng: 77.08753,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Janakpuri East Metro",
+    college: "Bharti College",
+    policeStation: "Janakpuri PS",
+    note: "DDA market CCTV non functional, safe daytime."
+  },
+
+  {
+    lat: 28.62502,
+    lng: 77.08001,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Janakpuri West Metro",
+    college: "Maharaja Surajmal Institute",
+    policeStation: "Janakpuri PS",
+    note: "Last mile e-rickshaw issue after 10PM, deserted district centre."
+  },
+
+  {
+    lat: 28.61201,
+    lng: 77.07502,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Dabri Mor Metro",
+    college: "Bhagwan Parshuram Institute",
+    policeStation: "Dabri PS",
+    note: "Junction poor lighting, harassment at Gramin Sewa stand."
+  },
+
+  {
+    lat: 28.61952,
+    lng: 77.03353,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Dwarka Mor Metro",
+    college: "Deen Dayal Upadhyaya College",
+    policeStation: "Dwarka North PS",
+    note: "Metro bus terminal overcrowding, eve-teasing peak hours."
+  },
+
+  {
+    lat: 28.59601,
+    lng: 77.05202,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "Dwarka Sector 6 Market",
+    college: "Netaji Subhas University",
+    policeStation: "Dwarka South PS",
+    note: "Residential sector, low footfall after 9PM, park dark."
+  },
+
+  {
+    lat: 28.58202,
+    lng: 77.06552,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Dwarka Sector 10 Market",
+    college: "Deen Dayal Upadhyaya College",
+    policeStation: "Dwarka South PS",
+    note: "Market interior poor lighting near DDA park."
+  },
+
+  {
+    lat: 28.59251,
+    lng: 77.07102,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Dwarka Sector 14 Metro",
+    college: "Guru Gobind Singh IP Univ",
+    policeStation: "Dwarka Sector 23 PS",
+    note: "University road isolated after 7PM, poor transport."
+  },
+
+  {
+    lat: 28.62301,
+    lng: 77.06602,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Uttam Nagar East Metro",
+    college: "BPIBS Rohini",
+    policeStation: "Uttam Nagar PS",
+    note: "Metro exit overcrowding, eve-teasing near Tandoor market."
+  },
+
+  {
+    lat: 28.61451,
+    lng: 77.04451,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Nawada Metro",
+    college: "Maharaja Surajmal",
+    policeStation: "Uttam Nagar PS",
+    note: "Interior colony roads dark, chain snatching reports."
+  },
+
+  {
+    lat: 28.63752,
+    lng: 77.07601,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Vikaspuri Market",
+    college: "Maharaja Agrasen Institute",
+    policeStation: "Vikaspuri PS",
+    note: "PVR market relatively safe, but harassment near bus stand."
+  },
+
+  {
+    lat: 28.68101,
+    lng: 77.10202,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Peeragarhi Chowk",
+    college: "Tecnia Institute",
+    policeStation: "Paschim Vihar West PS",
+    note: "Highway junction, trucks halt, no streetlight service lane."
+  },
+
+  {
+    lat: 28.67702,
+    lng: 77.11101,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Paschim Vihar East Metro",
+    college: "Bharati Vidyapeeth",
+    policeStation: "Paschim Vihar East PS",
+    note: "A-Block market CCTV gaps near Jwala Heri."
+  },
+
+  {
+    lat: 28.68251,
+    lng: 77.06651,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Nangloi Metro",
+    college: "Bhagini Nivedita College",
+    policeStation: "Nangloi PS",
+    note: "Outer Delhi terminal, women wait long post 8PM, poor help."
+  },
+
+  {
+    lat: 28.70351,
+    lng: 77.07351,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Sultanpuri C Block",
+    college: "Aditi Mahavidyalaya",
+    policeStation: "Sultanpuri PS",
+    note: "Resettlement colony isolated interior, poor lighting."
+  },
+
+  {
+    lat: 28.71102,
+    lng: 77.08701,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Mangolpuri Y Block",
+    college: "Aditi Mahavidyalaya Bawana",
+    policeStation: "Mangolpuri PS",
+    note: "Outer ring road dark, harassment near industrial area."
+  },
+
+  {
+    lat: 28.72501,
+    lng: 77.12502,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "Rohini Sector 3",
+    college: "JIMS Rohini",
+    policeStation: "Begumpur PS",
+    note: "Residential pocket low footfall night, safe daytime."
+  },
+
+  {
+    lat: 28.70751,
+    lng: 77.13002,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Rohini Sector 7",
+    college: "Delhi Technological University",
+    policeStation: "Rohini South PS",
+    note: "Sector 7 market dark parks, chain snatching anecdotes."
+  },
+
+  {
+    lat: 28.75101,
+    lng: 77.11702,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Rohini Sector 22",
+    college: "Gitarattan Business School",
+    policeStation: "Begumpur PS",
+    note: "Outer sector isolated near Bawana road, no transport late."
+  },
+
+  {
+    lat: 28.73002,
+    lng: 77.15601,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Rohini Sector 24",
+    college: "Tecnia Institute",
+    policeStation: "Rohini North PS",
+    note: "Newly developed sector CCTV gaps, poor lighting."
+  },
+
+  {
+    lat: 28.69001,
+    lng: 77.13202,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Pitampura Metro",
+    college: "Keshav Mahavidyalaya",
+    policeStation: "Pitampura PS",
+    note: "Metro mall overcrowding weekend, relatively safe CCTV good."
+  },
+
+  {
+    lat: 28.70051,
+    lng: 77.14202,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Kohat Enclave Metro",
+    college: "Keshav Mahavidyalaya",
+    policeStation: "Pitampura PS",
+    note: "Last mile auto issue post 10PM, but police patrolling."
+  },
+
+  {
+    lat: 28.69451,
+    lng: 77.15202,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Netaji Subhash Place",
+    college: "Jagan Institute of Management",
+    policeStation: "Keshav Puram PS",
+    note: "Twin district centre overcrowding, eve-teasing near mall."
+  },
+
+  {
+    lat: 28.70152,
+    lng: 77.16801,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Shalimar Bagh Market",
+    college: "Swami Shraddhanand College",
+    policeStation: "Shalimar Bagh PS",
+    note: "BA Block market interior park dark, but CCTV present."
+  },
+
+  {
+    lat: 28.70801,
+    lng: 77.17652,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Azadpur Metro",
+    college: "Swami Shraddhanand College",
+    policeStation: "Adarsh Nagar PS",
+    note: "Mandi + metro overcrowding early morning 4AM unsafe for women workers."
+  },
+
+  {
+    lat: 28.70451,
+    lng: 77.20652,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Harassment Reports",
+    area: "GTB Nagar Metro",
+    college: "Kirori Mal College",
+    policeStation: "Model Town PS",
+    note: "UPSC + DU hub harassment, landlord issues, PG lanes overcrowded."
+  },
+
+  {
+    lat: 28.68951,
+    lng: 77.20951,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Vishwavidyalaya Metro",
+    college: "Delhi University North Campus",
+    policeStation: "Timarpur PS",
+    note: "DU metro gate eve-teasing daily, bikers passing comments."
+  },
+
+  {
+    lat: 28.60051,
+    lng: 77.22701,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "Khan Market Metro",
+    college: "Jamia Hamdard SILS",
+    policeStation: "Tilak Marg PS",
+    note: "Posh market low footfall late night, but CCTV excellent."
+  },
+
+  {
+    lat: 28.59001,
+    lng: 77.23701,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Isolation",
+    area: "JLN Stadium Metro",
+    college: "Lady Shri Ram College",
+    policeStation: "Lodhi Colony PS",
+    note: "Stadium road isolated after events, poor lighting under flyover."
+  },
+
+  {
+    lat: 28.57651,
+    lng: 77.21052,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "INA Market Metro",
+    college: "South Campus DU",
+    policeStation: "Sarojini Nagar PS",
+    note: "INA market safe but last mile auto issue, Dilli Haat side dark."
+  },
+
+  {
+    lat: 28.56701,
+    lng: 77.20751,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "AIIMS Metro",
+    college: "AIIMS Delhi",
+    policeStation: "Hauz Khas PS",
+    note: "Hospital crowd overcrowding, harassment near bus stand evenings."
+  },
+
+  {
+    lat: 28.52441,
+    lng: 77.18551,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Qutub Minar Metro",
+    college: "IGNOU",
+    policeStation: "Mehrauli PS",
+    note: "Heritage area poor lighting near forest, isolated after 7PM."
+  },
+
+  {
+    lat: 28.49601,
+    lng: 77.18101,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Chhatarpur Metro",
+    college: "IGNOU Management",
+    policeStation: "Mehrauli PS",
+    note: "Farmhouse roads isolated, transport scarce, poor CCTV."
+  },
+
+  {
+    lat: 28.49351,
+    lng: 77.16651,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Sultanpur Metro",
+    college: "South Asian University",
+    policeStation: "Fatehpur Beri PS",
+    note: "Metro station isolated, farm area no lighting."
+  },
+
+  {
+    lat: 28.49101,
+    lng: 77.14851,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Ghitorni Metro",
+    college: "IILM Gurgaon Border",
+    policeStation: "Fatehpur Beri PS",
+    note: "Highway service lane dark, truck halt harassment reports."
+  },
+
+  {
+    lat: 28.47651,
+    lng: 77.13201,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Arjangarh Metro",
+    college: "JIMS Vasant Kunj",
+    policeStation: "Fatehpur Beri PS",
+    note: "Delhi-Haryana border isolated, forest edge no lighting."
+  },
+
+  {
+    lat: 28.56651,
+    lng: 77.23601,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor CCTV",
+    area: "Moolchand Metro",
+    college: "Gargi College",
+    policeStation: "Lajpat Nagar PS",
+    note: "Lajpat Nagar flyover CCTV gaps, relatively safe day."
+  },
+
+  {
+    lat: 28.55251,
+    lng: 77.24301,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Low Footfall",
+    area: "Kailash Colony Metro",
+    college: "Lady Shri Ram College",
+    policeStation: "Greater Kailash PS",
+    note: "Residential metro low footfall late, CCTV good."
+  },
+
+  {
+    lat: 28.54951,
+    lng: 77.26001,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Overcrowding",
+    area: "Kalkaji Mandir Metro",
+    college: "Deshbandhu College",
+    policeStation: "Kalkaji PS",
+    note: "Temple crowd overcrowding, police picket present but rush harassment."
+  },
+
+  {
+    lat: 28.54451,
+    lng: 77.27201,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Harassment Reports",
+    area: "Govindpuri Metro",
+    college: "Jamia Millia Islamia",
+    policeStation: "Govindpuri PS",
+    note: "JJ cluster harassment, isolated lanes near metro pillars."
+  },
+
+  {
+    lat: 28.53851,
+    lng: 77.28001,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Harkesh Nagar Metro",
+    college: "Ramanujan College",
+    policeStation: "Okhla Industrial Area PS",
+    note: "Okhla phase 2 industrial interior dark post 7PM."
+  },
+
+  {
+    lat: 28.54201,
+    lng: 77.29301,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Jasola Apollo Metro",
+    college: "Jamia Hamdard",
+    policeStation: "Sarita Vihar PS",
+    note: "Hospital area but last mile auto issue, poor lighting service lane."
+  },
+
+  {
+    lat: 28.55002,
+    lng: 77.29801,
+    radius: 300,
+    level: "medium",
+    type: "concern",
+    concern: "Eve-teasing hotspot",
+    area: "Shaheen Bagh Metro",
+    college: "Jamia Millia Islamia",
+    policeStation: "Shaheen Bagh PS",
+    note: "Kalindi Kunj road bikers eve-teasing, protest site history but now safe day."
+  },
+
+  {
+    lat: 28.52901,
+    lng: 77.29501,
+    radius: 300,
+    level: "low",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Sarita Vihar Metro",
+    college: "Jamia Hamdard",
+    policeStation: "Sarita Vihar PS",
+    note: "Metro pocket relatively safe, but underpass dark evenings."
+  },
+
+  {
+    lat: 28.52051,
+    lng: 77.27851,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Mohan Estate Metro",
+    college: "Jamia Hamdard",
+    policeStation: "Sarita Vihar PS",
+    note: "Industrial area deserted post 7PM, women workers unsafe early morning."
+  },
+
+  {
+    lat: 28.51501,
+    lng: 77.26601,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Poor Lighting",
+    area: "Tughlakabad Station",
+    college: "Jamia Millia Islamia",
+    policeStation: "Pul Prahladpur PS",
+    note: "Railway station isolated, no street lights near fort area."
+  },
+
+  {
+    lat: 28.50202,
+    lng: 77.30451,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Limited Transport",
+    area: "Badarpur Border Metro",
+    college: "Jamia Hamdard",
+    policeStation: "Badarpur PS",
+    note: "Delhi-Faridabad border, women stranded late, poor help desk."
+  },
+
+  {
+    lat: 28.67901,
+    lng: 77.30351,
+    radius: 300,
+    level: "high",
+    type: "concern",
+    concern: "Isolation",
+    area: "Jhilmil Industrial Area",
+    college: "Vivekananda College",
+    policeStation: "Jhilmil PS",
+    note: "Factory area deserted evenings, poor CCTV, harassment near bus stop."
+  },
+
+];
+
+/* Combined list used everywhere (map rendering + route scoring) */
+const dangerZones = [...crimeZones, ...concernZones];
 
 const helpPoints = [
 
   {
     lat: 28.4707,
     lng: 77.5030,
-    name:
-      "Demo Public Help Point"
+    name: "Public Help Point (demo placeholder — replace with verified local helpdesk/police-post location)"
   },
 
   {
     lat: 28.4749,
     lng: 77.5202,
-    name:
-      "Demo Police Help Point"
+    name: "Police Help Point (demo placeholder — replace with verified local helpdesk/police-post location)"
   }
 
 ];
+
 
 
 /* =========================================================
@@ -1021,7 +3294,7 @@ function analyseRoute(
   let mediumRisk = 0;
   let nearbyHelp = 0;
 
-  safetyZones.forEach(
+  dangerZones.forEach(
     zone => {
 
       const distance =
@@ -1762,13 +4035,26 @@ function initSOS() {
     );
 
   }
+
+  const shareButton =
+    document.getElementById(
+      "sosShareBtn"
+    );
+
+  if (shareButton) {
+    shareButton.addEventListener(
+      "click",
+      shareLocationNatively
+    );
+  }
 }
 
-function activateSOS() {
+function activateSOS(context) {
 
   if (sosActive) return;
 
   sosActive = true;
+  sosLocation = null;
 
   document.getElementById(
     "emergencyStatus"
@@ -1782,7 +4068,17 @@ function activateSOS() {
   document.getElementById(
     "sosMessage"
   ).textContent =
-    "🚨 SOS activated — demo emergency incident created.";
+    "🚨 SOS activated — emergency incident created.";
+
+  const subtext =
+    document.getElementById("sosSubtext");
+
+  if (subtext) {
+    subtext.textContent =
+      context === "journey-timeout"
+        ? "Journey check-in missed. Getting your live location..."
+        : "Emergency incident created. Getting your live location...";
+  }
 
   const modal =
     document.getElementById(
@@ -1790,14 +4086,20 @@ function activateSOS() {
     );
 
   if (modal) {
-    modal.classList.add(
-      "active"
-    );
+    modal.classList.add("active");
+    modal.classList.add("show");
   }
 
+  renderSOSContactActions();
+  startSOSLocationWatch();
+
   addActivity(
-    "SOS activated",
-    "Emergency incident created in prototype."
+    context === "journey-timeout"
+      ? "SOS auto-triggered"
+      : "SOS activated",
+    context === "journey-timeout"
+      ? "Journey check-in was missed — emergency alert sent automatically."
+      : "Emergency incident created."
   );
 
   updateAdminStats();
@@ -1811,6 +4113,8 @@ function activateSOS() {
 function resolveSOS() {
 
   sosActive = false;
+
+  stopSOSLocationWatch();
 
   document.getElementById(
     "emergencyStatus"
@@ -1832,9 +4136,8 @@ function resolveSOS() {
     );
 
   if (modal) {
-    modal.classList.remove(
-      "active"
-    );
+    modal.classList.remove("active");
+    modal.classList.remove("show");
   }
 
   addActivity(
@@ -1848,6 +4151,232 @@ function resolveSOS() {
     "SOS incident resolved.",
     "success"
   );
+}
+
+
+/* =========================================================
+   SOS — LIVE LOCATION
+   ========================================================= */
+
+function startSOSLocationWatch() {
+
+  if (!navigator.geolocation) {
+
+    updateSOSLocationUI(
+      null,
+      "Geolocation not supported on this device/browser."
+    );
+
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      sosLocation = {
+        lat: position.coords.latitude,
+        lng: position.coords.longitude
+      };
+      updateSOSLocationUI(sosLocation);
+    },
+    error => {
+      // Fall back to last known SafeRoute GPS location if available
+      if (currentLocation) {
+        sosLocation = currentLocation;
+        updateSOSLocationUI(
+          sosLocation,
+          "Using last known location (live GPS unavailable)."
+        );
+      } else {
+        updateSOSLocationUI(
+          null,
+          "Location permission denied or unavailable. Please enable location access."
+        );
+      }
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+
+  sosWatchId =
+    navigator.geolocation.watchPosition(
+      position => {
+        sosLocation = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude
+        };
+        updateSOSLocationUI(sosLocation);
+      },
+      () => {
+        /* keep last known sosLocation on watch errors */
+      },
+      { enableHighAccuracy: true, maximumAge: 5000 }
+    );
+}
+
+function stopSOSLocationWatch() {
+
+  if (sosWatchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(sosWatchId);
+  }
+
+  sosWatchId = null;
+}
+
+function updateSOSLocationUI(location, errorMessage) {
+
+  const line =
+    document.getElementById("sosLocationLine");
+
+  const box =
+    document.getElementById("sosLocationBox");
+
+  const link =
+    document.getElementById("sosMapLink");
+
+  const subtext =
+    document.getElementById("sosSubtext");
+
+  if (!location) {
+
+    if (line) {
+      line.textContent =
+        "⚠️ " + (errorMessage || "Location unavailable.");
+    }
+
+    if (box) box.style.display = "none";
+
+    return;
+  }
+
+  const mapsUrl =
+    `https://www.google.com/maps?q=${location.lat},${location.lng}`;
+
+  if (line) {
+    line.textContent =
+      `📍 Live location captured: ${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`;
+  }
+
+  if (subtext) {
+    subtext.textContent =
+      "Your live location is ready to share with your trusted circle below.";
+  }
+
+  if (box) box.style.display = "block";
+
+  if (link) link.href = mapsUrl;
+
+  // Refresh contact alert links so they always carry the latest coordinates
+  renderSOSContactActions();
+}
+
+
+/* =========================================================
+   SOS — ALERT TRUSTED CIRCLE
+   ========================================================= */
+
+function buildSOSMessage() {
+
+  const name = "RAKSHA user";
+
+  if (sosLocation) {
+    const mapsUrl =
+      `https://www.google.com/maps?q=${sosLocation.lat},${sosLocation.lng}`;
+
+    return (
+      `🚨 EMERGENCY SOS 🚨\n` +
+      `I need help right now. This is my live location:\n${mapsUrl}\n` +
+      `Please contact me or reach this location immediately. — ${name}`
+    );
+  }
+
+  return (
+    `🚨 EMERGENCY SOS 🚨\n` +
+    `I need help right now, but my exact location could not be captured. ` +
+    `Please call me immediately. — ${name}`
+  );
+}
+
+function renderSOSContactActions() {
+
+  const container =
+    document.getElementById("sosContactActions");
+
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  if (!contacts.length) {
+    container.innerHTML =
+      `<p class="empty-state">
+        No trusted contacts added yet. Add contacts with phone numbers
+        in Trusted Circle to enable one-tap SOS alerts.
+      </p>`;
+    return;
+  }
+
+  const message = buildSOSMessage();
+
+  contacts.forEach(contact => {
+
+    const row =
+      document.createElement("div");
+
+    row.className = "sos-contact-row";
+
+    if (!contact.phone) {
+
+      row.innerHTML = `
+        <span>${escapeHTML(contact.name)} (${escapeHTML(contact.relation)})</span>
+        <small>⚠️ No phone number saved</small>
+      `;
+
+      container.appendChild(row);
+      return;
+    }
+
+    const waLink =
+      `https://wa.me/${contact.phone}?text=${encodeURIComponent(message)}`;
+
+    const smsLink =
+      `sms:+${contact.phone}?body=${encodeURIComponent(message)}`;
+
+    row.innerHTML = `
+      <span>${escapeHTML(contact.name)} (${escapeHTML(contact.relation)})</span>
+      <span class="sos-contact-buttons">
+        <a href="${waLink}" target="_blank" rel="noopener" class="whatsapp-btn">
+          🟢 WhatsApp
+        </a>
+        <a href="${smsLink}" class="sms-btn">
+          💬 SMS
+        </a>
+      </span>
+    `;
+
+    container.appendChild(row);
+
+  });
+}
+
+function shareLocationNatively() {
+
+  const message = buildSOSMessage();
+
+  if (navigator.share) {
+
+    navigator.share({
+      title: "Emergency SOS",
+      text: message
+    }).catch(() => {
+      /* user cancelled share — no-op */
+    });
+
+  } else {
+
+    showToast(
+      "Native sharing isn't supported on this browser. Use the WhatsApp/SMS buttons instead.",
+      "warning"
+    );
+
+  }
 }
 
 
@@ -2047,15 +4576,33 @@ function initContacts() {
           "contactRelation"
         ).value.trim();
 
+      const phoneRaw =
+        document.getElementById(
+          "contactPhone"
+        ).value.trim();
+
       const priority =
         document.getElementById(
           "contactPriority"
         ).value;
 
-      if (!name || !relation) {
+      if (!name || !relation || !phoneRaw) {
 
         showToast(
-          "Please fill all contact details.",
+          "Please fill all contact details, including phone number.",
+          "warning"
+        );
+
+        return;
+      }
+
+      const phone =
+        normalisePhone(phoneRaw);
+
+      if (!phone) {
+
+        showToast(
+          "Please enter a valid 10-digit mobile number (with or without +91).",
           "warning"
         );
 
@@ -2066,6 +4613,7 @@ function initContacts() {
         id: Date.now(),
         name,
         relation,
+        phone,
         priority
       });
 
@@ -2082,6 +4630,31 @@ function initContacts() {
 
     }
   );
+}
+
+/**
+ * Normalises a phone number to E.164-ish digits-only format
+ * usable in wa.me / tel: links. Returns null if it doesn't look
+ * like a valid Indian mobile number.
+ */
+function normalisePhone(raw) {
+
+  const digits =
+    raw.replace(/[^0-9]/g, "");
+
+  if (digits.length === 10) {
+    return "91" + digits;
+  }
+
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return digits;
+  }
+
+  if (digits.length === 13 && digits.startsWith("091")) {
+    return digits.slice(1);
+  }
+
+  return null;
 }
 
 function saveContacts() {
@@ -2164,6 +4737,11 @@ function loadContacts() {
             ${escapeHTML(
               contact.relation
             )}
+            ${
+              contact.phone
+                ? ` · +${escapeHTML(contact.phone)}`
+                : " · ⚠️ No phone (won't get SOS alerts)"
+            }
           </p>
 
           <small>

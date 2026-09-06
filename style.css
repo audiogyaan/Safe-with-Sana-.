@@ -477,6 +477,19 @@ button {
   border-radius: 12px;
 }
 
+a.secondary-btn,
+a.primary-btn,
+a.safe-btn,
+a.danger-outline-btn {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+}
+
+.full-btn + .full-btn {
+  margin-top: 10px;
+}
+
 
 /* =========================
    CARDS
@@ -968,6 +981,10 @@ textarea:focus {
 
 .red {
   background: var(--danger);
+}
+
+.blue {
+  background: #6d8cff;
 }
 
 .map-canvas {
@@ -1771,7 +1788,8 @@ textarea:focus {
   z-index: 100;
 }
 
-.modal.show {
+.modal.show,
+.modal.active {
   display: flex;
 }
 
@@ -1836,6 +1854,137 @@ textarea:focus {
 
 
 /* =========================
+   SOS — LOCATION + CONTACT ALERTS
+========================= */
+
+.field-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sos-location-box {
+  margin: 10px 0 20px;
+}
+
+.sos-contacts-section {
+  text-align: left;
+  margin: 20px 0;
+
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+
+.sos-contacts-section .eyebrow {
+  margin-bottom: 10px;
+}
+
+.sos-contact-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin-bottom: 14px;
+}
+
+.sos-contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  padding: 10px 12px;
+
+  background: #fafbff;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  font-size: 13px;
+}
+
+.sos-contact-row small {
+  color: var(--danger);
+}
+
+.sos-contact-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.sos-contact-buttons a {
+  padding: 7px 12px;
+
+  border-radius: 8px;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  text-decoration: none;
+
+  white-space: nowrap;
+}
+
+.whatsapp-btn {
+  background: #e6f8ef;
+  color: #148a52;
+}
+
+.sms-btn {
+  background: #eeeaff;
+  color: var(--primary-dark);
+}
+
+
+/* =========================
+   MAP — ZONE EMOJI MARKERS
+========================= */
+
+.leaflet-div-icon.zone-emoji-icon {
+  background: transparent;
+  border: none;
+}
+
+.zone-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 26px;
+  height: 26px;
+
+  border-radius: 50%;
+
+  font-size: 14px;
+  line-height: 1;
+
+  background: white;
+
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+
+  border: 2px solid transparent;
+}
+
+.zone-emoji-high {
+  border-color: var(--danger);
+}
+
+.zone-emoji-medium {
+  border-color: var(--warning);
+}
+
+.zone-emoji-low {
+  border-color: #6d8cff;
+}
+
+.zone-emoji-help {
+  border-color: var(--success);
+  font-size: 13px;
+}
+
+
+/* =========================
    TOAST
 ========================= */
 
@@ -1873,8 +2022,21 @@ textarea:focus {
 
 /* =========================
    RESPONSIVE
+   Mobile-first pass: phones, small tablets, tablets, laptops.
 ========================= */
 
+/* Prevent any stray horizontal scroll on small screens */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+img, svg {
+  max-width: 100%;
+}
+
+
+/* ---- Laptops / small desktops ---- */
 @media (max-width: 1100px) {
 
   .stats-grid,
@@ -1890,11 +2052,12 @@ textarea:focus {
 
 }
 
-@media (max-width: 800px) {
+
+/* ---- Tablets: icon-rail sidebar ---- */
+@media (max-width: 900px) and (min-width: 601px) {
 
   .sidebar {
     width: 75px;
-
     padding: 20px 10px;
   }
 
@@ -1937,6 +2100,9 @@ textarea:focus {
 
   .hero-card {
     padding: 30px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
   }
 
   .hero-shield {
@@ -1945,28 +2111,323 @@ textarea:focus {
 
 }
 
-@media (max-width: 560px) {
 
-  .stats-grid,
-  .admin-stats {
-    grid-template-columns: 1fr;
+/* ================================================================
+   PHONES (≤600px) — sidebar becomes a fixed bottom nav bar
+   ================================================================ */
+@media (max-width: 600px) {
+
+  body {
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  /* --- Bottom nav bar instead of side sidebar --- */
+  .sidebar {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+
+    width: 100%;
+    height: auto;
+
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 8px 4px calc(8px + env(safe-area-inset-bottom, 0));
+
+    overflow-x: auto;
+
+    z-index: 200;
+
+    box-shadow: 0 -6px 20px rgba(0,0,0,0.18);
+  }
+
+  .brand,
+  .sidebar-footer {
+    display: none;
+  }
+
+  .nav-menu {
+    flex-direction: row;
+    width: 100%;
+
+    justify-content: space-around;
+
+    gap: 2px;
+  }
+
+  .nav-link {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 2px;
+
+    padding: 8px 4px;
+
+    font-size: 9px;
+    line-height: 1.1;
+
+    white-space: nowrap;
+
+    min-width: 52px;
+  }
+
+  .nav-link span {
+    font-size: 19px;
+    margin: 0;
+  }
+
+  .main-content {
+    margin-left: 0;
+    padding-bottom: 78px;
+  }
+
+  /* --- Topbar --- */
+  .topbar {
+    min-height: auto;
+    padding: 14px 16px;
   }
 
   .topbar h1 {
-    font-size: 20px;
+    font-size: 18px;
+  }
+
+  .eyebrow {
+    font-size: 10px;
   }
 
   .profile > div:last-child {
     display: none;
   }
 
+  .top-actions {
+    gap: 10px;
+  }
+
+  .notification-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .page-section {
+    padding: 20px 14px 30px;
+  }
+
+  .section-intro h2 {
+    font-size: 22px;
+  }
+
+  /* --- Hero --- */
+  .hero-card {
+    min-height: auto;
+    padding: 24px;
+    border-radius: 20px;
+
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .hero-card h2 {
+    font-size: 26px;
+  }
+
+  .hero-buttons {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .hero-buttons button {
+    width: 100%;
+  }
+
+  .hero-shield {
+    display: none;
+  }
+
+  /* --- Grids collapse to single column --- */
+  .stats-grid,
+  .admin-stats,
+  .dashboard-grid,
+  .map-layout,
+  .ai-layout,
+  .two-column,
   .quick-grid {
     grid-template-columns: 1fr;
+  }
+
+  .stat-card {
+    padding: 16px;
+  }
+
+  .panel {
+    padding: 20px;
+    border-radius: 16px;
+  }
+
+  /* --- Journey --- */
+  .timer-circle {
+    width: 150px;
+    height: 150px;
+    margin: 18px 0;
+  }
+
+  .timer-circle::before {
+    width: 128px;
+    height: 128px;
+  }
+
+  .timer-circle span {
+    font-size: 26px;
   }
 
   .journey-actions {
     flex-direction: column;
     width: 100%;
+  }
+
+  .journey-actions button {
+    width: 100%;
+  }
+
+  /* --- SOS button --- */
+  .sos-button {
+    width: 130px;
+    height: 130px;
+  }
+
+  .sos-button span {
+    font-size: 26px;
+  }
+
+  /* --- Route / map --- */
+  .route-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  .route-arrow {
+    display: none;
+  }
+
+  .route-location-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #mapCanvas {
+    min-height: 300px;
+  }
+
+  .map-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .map-legend {
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  /* --- Forms --- */
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    font-size: 16px; /* prevents iOS auto-zoom on focus */
+  }
+
+  /* --- Contacts --- */
+  .contact-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .contact-item button {
+    width: 100%;
+  }
+
+  /* --- SOS modal contact rows --- */
+  .sos-contact-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .sos-contact-buttons {
+    width: 100%;
+  }
+
+  .sos-contact-buttons a {
+    flex: 1;
+    text-align: center;
+  }
+
+  /* --- Modals --- */
+  .modal-content {
+    width: 92vw;
+    padding: 26px 20px;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+
+  .emergency-icon {
+    width: 65px;
+    height: 65px;
+    font-size: 30px;
+  }
+
+  /* --- AI chat --- */
+  .chat-messages {
+    max-height: 50vh;
+  }
+
+  .suggested-questions {
+    flex-wrap: wrap;
+  }
+
+  /* --- Toast --- */
+  .toast {
+    left: 16px;
+    right: 16px;
+    bottom: 90px;
+    width: auto;
+  }
+
+  /* --- Zone emoji markers slightly smaller on phones --- */
+  .zone-emoji {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+
+}
+
+
+/* ---- Very small phones ---- */
+@media (max-width: 360px) {
+
+  .nav-link {
+    min-width: 44px;
+    font-size: 8px;
+  }
+
+  .nav-link span {
+    font-size: 17px;
+  }
+
+  .hero-card h2 {
+    font-size: 22px;
+  }
+
+  .sos-button {
+    width: 110px;
+    height: 110px;
   }
 
 }
@@ -2085,7 +2546,7 @@ textarea:focus {
   opacity: .7;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px) and (min-width: 601px) {
   .route-inputs {
     grid-template-columns: 1fr;
   }
