@@ -1970,3 +1970,135 @@ textarea:focus {
   }
 
 }
+
+/* ========================================
+   LIVE SAFEROUTE UI
+======================================== */
+#mapCanvas {
+  min-height: 470px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.route-location-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.route-location-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.route-location-row .secondary-btn {
+  white-space: nowrap;
+}
+
+.route-to-group {
+  position: relative;
+  min-width: 0;
+}
+
+.destination-suggestions {
+  display: none;
+  position: absolute;
+  z-index: 2000;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  background: var(--card, #fff);
+  border: 1px solid rgba(0,0,0,.10);
+  border-radius: 12px;
+  box-shadow: 0 14px 35px rgba(0,0,0,.14);
+}
+
+.destination-suggestions.show {
+  display: block;
+}
+
+.destination-suggestion {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid rgba(0,0,0,.07);
+  background: transparent;
+  text-align: left;
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.destination-suggestion:last-child {
+  border-bottom: 0;
+}
+
+.destination-suggestion:hover {
+  background: rgba(124,58,237,.07);
+}
+
+.destination-suggestion strong {
+  font-size: 14px;
+}
+
+.destination-suggestion small {
+  opacity: .65;
+  line-height: 1.35;
+}
+
+.suggestion-loading,
+.suggestion-empty {
+  padding: 14px;
+  font-size: 13px;
+  opacity: .7;
+}
+
+.route-status {
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(100,116,139,.08);
+  font-size: 13px;
+}
+
+.route-status.success {
+  background: rgba(34,197,94,.10);
+}
+
+.route-status.error {
+  background: rgba(239,68,68,.10);
+}
+
+.route-status.loading {
+  background: rgba(124,58,237,.09);
+}
+
+.route-card.selected {
+  border-color: var(--primary, #7c3aed);
+}
+
+.route-explanation small {
+  opacity: .7;
+}
+
+@media (max-width: 900px) {
+  .route-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  .route-arrow {
+    display: none;
+  }
+
+  .route-location-row {
+    flex-direction: column;
+  }
+
+  #mapCanvas {
+    min-height: 380px;
+  }
+}

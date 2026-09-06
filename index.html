@@ -7,6 +7,7 @@
   <title>RAKSHA | Women's Safety Ecosystem</title>
 
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
 <body>
@@ -383,199 +384,59 @@
       <div class="section-intro">
         <p class="eyebrow">SMART NAVIGATION</p>
         <h2>SafeRoute</h2>
-        <p>
-          Compare available routes using locally stored safety indicators.
-        </p>
+        <p>Compare live routes using reported safety indicators. A lower score means fewer reported concerns, not a guarantee of safety.</p>
       </div>
 
-
       <div class="route-search panel">
-
         <div class="route-inputs">
-
-          <div class="form-group">
+          <div class="form-group route-from-group">
             <label>From</label>
-            <select id="routeFrom">
-              <option>Lloyd College</option>
-              <option>Knowledge Park</option>
-              <option>Pari Chowk</option>
-            </select>
+            <div class="route-location-row">
+              <input id="routeFrom" type="text" value="Your current location" readonly>
+              <button id="useCurrentLocation" type="button" class="secondary-btn">📍 Use GPS</button>
+            </div>
           </div>
 
           <div class="route-arrow">→</div>
 
-          <div class="form-group">
+          <div class="form-group route-to-group">
             <label>To</label>
-            <select id="routeTo">
-              <option>Pari Chowk</option>
-              <option>Metro Station</option>
-              <option>Home</option>
-              <option>Hospital</option>
-            </select>
+            <input id="routeTo" type="text" placeholder="Search any destination..." autocomplete="off">
+            <div id="destinationSuggestions" class="destination-suggestions"></div>
           </div>
 
-          <button id="findRoutes" class="primary-btn">
-            Find Routes
-          </button>
-
+          <button id="findRoutes" type="button" class="primary-btn">🛣️ Find Routes</button>
         </div>
 
+        <div id="routeStatus" class="route-status">Use GPS and search for any destination to begin.</div>
       </div>
 
-
       <div class="map-layout">
-
-        <!-- CUSTOM OFFLINE MAP -->
         <div class="offline-map panel">
-
           <div class="map-header">
             <div>
-              <strong>Greater Noida Demo Map</strong>
-              <small>Offline prototype map</small>
+              <strong>Live SafeRoute Map</strong>
+              <small id="mapLocationStatus">Waiting for location...</small>
             </div>
-
             <div class="map-legend">
-              <span><i class="legend-dot green"></i> Help</span>
+              <span><i class="legend-dot green"></i> Lower Risk</span>
               <span><i class="legend-dot orange"></i> Caution</span>
-              <span><i class="legend-dot red"></i> Concern</span>
+              <span><i class="legend-dot red"></i> Reported Concern</span>
             </div>
           </div>
-
-          <div class="map-canvas" id="mapCanvas">
-
-            <div class="road road-1"></div>
-            <div class="road road-2"></div>
-            <div class="road road-3"></div>
-            <div class="road road-4"></div>
-
-            <div class="map-point college">
-              🏫
-              <span>Lloyd College</span>
-            </div>
-
-            <div class="map-point metro">
-              🚇
-              <span>Metro</span>
-            </div>
-
-            <div class="map-point hospital">
-              🏥
-              <span>Hospital</span>
-            </div>
-
-            <div class="map-point police">
-              🚓
-              <span>Help Point</span>
-            </div>
-
-            <div class="risk-marker marker-red" data-info="Recent verified safety reports">
-              ⚠️
-            </div>
-
-            <div class="risk-marker marker-orange" data-info="Poor lighting indicator">
-              🌑
-            </div>
-
-            <div class="risk-marker marker-red second" data-info="Repeated community reports">
-              !
-            </div>
-
-          </div>
-
+          <div class="map-canvas" id="mapCanvas"></div>
         </div>
 
-
-        <!-- ROUTE OPTIONS -->
-        <div class="route-results">
-
-          <div class="route-card recommended" data-route="recommended">
-            <div class="route-card-top">
-              <div>
-                <span class="recommend-badge">RECOMMENDED</span>
-                <h3>🛡️ Lower-Risk Route</h3>
-              </div>
-
-              <strong class="route-time">25 min</strong>
-            </div>
-
-            <p>Fewer reported concerns and passes near a public help point.</p>
-
-            <div class="route-tags">
-              <span class="tag safe">1 Help Point</span>
-              <span class="tag safe">High Activity</span>
-            </div>
-
-            <button class="why-route-btn">
-              Why this route?
-            </button>
-
-            <div class="route-explanation">
-              This route avoids two locally marked concern zones and passes near a help point.
-            </div>
+        <div class="route-results" id="routeResults">
+          <div class="empty-route-state">
+            <div class="empty-icon">🛡️</div>
+            <h3>SafeRoute Ready</h3>
+            <p>Use your current location and search for any destination to compare available routes.</p>
           </div>
-
-
-          <div class="route-card" data-route="balanced">
-
-            <div class="route-card-top">
-              <div>
-                <h3>⚖️ Balanced Route</h3>
-              </div>
-
-              <strong class="route-time">22 min</strong>
-            </div>
-
-            <p>Moderate travel time with some caution indicators.</p>
-
-            <div class="route-tags">
-              <span class="tag caution">1 Low-Light Area</span>
-              <span class="tag safe">Public Area</span>
-            </div>
-
-            <button class="why-route-btn">
-              Why this route?
-            </button>
-
-            <div class="route-explanation">
-              This route is faster but contains one stretch marked for low public activity.
-            </div>
-
-          </div>
-
-
-          <div class="route-card danger-route" data-route="fastest">
-
-            <div class="route-card-top">
-              <div>
-                <h3>⚡ Fastest Route</h3>
-              </div>
-
-              <strong class="route-time">19 min</strong>
-            </div>
-
-            <p>Shortest route, but multiple caution indicators are present.</p>
-
-            <div class="route-tags">
-              <span class="tag danger">2 Reported Concerns</span>
-              <span class="tag caution">Poor Lighting</span>
-            </div>
-
-            <button class="why-route-btn">
-              Why this route?
-            </button>
-
-            <div class="route-explanation">
-              This route saves time but passes through two areas with locally stored safety concerns.
-            </div>
-
-          </div>
-
         </div>
-
       </div>
 
     </section>
-
 
     <!-- =========================
          REPORT
@@ -1068,6 +929,7 @@
   <!-- TOAST -->
   <div id="toast" class="toast"></div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="script.js"></script>
 
 </body>
