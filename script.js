@@ -14,10 +14,15 @@ document.addEventListener("DOMContentLoaded", () => {
   initRakshakAI();
   initQuiz();
   initNotifications();
+  initFakeCall();
+  initSiren();
+  initShakeToSOS();
+  initTravelModeToggle();
 
   loadContacts();
   updateAdminStats();
   updateZoneStats();
+  initDangerRadar();
 });
 
 /* =========================================================
@@ -43,6 +48,7 @@ let routeLayers = [];
 let selectedDestination = null;
 let calculatedRoutes = [];
 let selectedRouteIndex = 0;
+let travelMode = "foot";
 
 
 /* =========================================================
@@ -521,6 +527,34 @@ function initSafeRoute() {
   }
 
   initRouteMap();
+}
+
+
+/* =========================================================
+   TRAVEL MODE TOGGLE (Walking / Driving)
+   ========================================================= */
+
+function initTravelModeToggle() {
+
+  const pills =
+    document.querySelectorAll(".mode-pill");
+
+  if (!pills.length) return;
+
+  pills.forEach(pill => {
+    pill.addEventListener("click", () => {
+
+      pills.forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+
+      travelMode = pill.dataset.mode;
+
+      if (calculatedRoutes.length && selectedDestination) {
+        findRoutes();
+      }
+
+    });
+  });
 }
 
 
@@ -1213,8 +1247,11 @@ async function requestRoutes(
   const end =
     `${destination.lng},${destination.lat}`;
 
+  const osrmProfile =
+    travelMode === "driving" ? "driving" : "foot";
+
   const url =
-    `https://router.project-osrm.org/route/v1/driving/` +
+    `https://router.project-osrm.org/route/v1/${osrmProfile}/` +
     `${start};${end}` +
     `?alternatives=true` +
     `&overview=full` +
@@ -4174,7 +4211,8 @@ function startSOSLocationWatch() {
     position => {
       sosLocation = {
         lat: position.coords.latitude,
-        lng: position.coords.longitude
+        lng: position.coords.longitude,
+        accuracy: position.coords.accuracy
       };
       updateSOSLocationUI(sosLocation);
     },
@@ -4201,7 +4239,8 @@ function startSOSLocationWatch() {
       position => {
         sosLocation = {
           lat: position.coords.latitude,
-          lng: position.coords.longitude
+          lng: position.coords.longitude,
+          accuracy: position.coords.accuracy
         };
         updateSOSLocationUI(sosLocation);
       },
@@ -4255,6 +4294,16 @@ function updateSOSLocationUI(location, errorMessage) {
       `📍 Live location captured: ${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`;
   }
 
+  const accuracyLine =
+    document.getElementById("sosAccuracyLine");
+
+  if (accuracyLine) {
+    accuracyLine.textContent =
+      location.accuracy
+        ? `🎯 GPS accuracy: ±${Math.round(location.accuracy)} meters`
+        : "🎯 GPS accuracy: unavailable";
+  }
+
   if (subtext) {
     subtext.textContent =
       "Your live location is ready to share with your trusted circle below.";
@@ -4277,20 +4326,37 @@ function buildSOSMessage() {
 
   const name = "RAKSHA user";
 
+  const timeStamp =
+    new Date().toLocaleString();
+
   if (sosLocation) {
     const mapsUrl =
       `https://www.google.com/maps?q=${sosLocation.lat},${sosLocation.lng}`;
 
+    const accuracyLine =
+      sosLocation.accuracy
+        ? `Accuracy: ±${Math.round(sosLocation.accuracy)}m\n`
+        : "";
+
+    // Plain "lat, lng" text is included on its own line (not just a link)
+    // so the exact coordinates are still readable even if the recipient
+    // has no internet to open the Google Maps link — this is what makes
+    // the alert usable over a pure SMS/offline channel.
     return (
       `🚨 EMERGENCY SOS 🚨\n` +
-      `I need help right now. This is my live location:\n${mapsUrl}\n` +
+      `I need help right now.\n` +
+      `Exact coordinates: ${sosLocation.lat.toFixed(6)}, ${sosLocation.lng.toFixed(6)}\n` +
+      accuracyLine +
+      `Map link: ${mapsUrl}\n` +
+      `Time: ${timeStamp}\n` +
       `Please contact me or reach this location immediately. — ${name}`
     );
   }
 
   return (
     `🚨 EMERGENCY SOS 🚨\n` +
-    `I need help right now, but my exact location could not be captured. ` +
+    `I need help right now, but my exact location could not be captured.\n` +
+    `Time: ${timeStamp}\n` +
     `Please call me immediately. — ${name}`
   );
 }
@@ -4315,7 +4381,20 @@ function renderSOSContactActions() {
 
   const message = buildSOSMessage();
 
-  contacts.forEach(contact => {
+  const priorityOrder = {
+    Primary: 0,
+    Secondary: 1,
+    Backup: 2
+  };
+
+  const sortedContacts =
+    [...contacts].sort(
+      (a, b) =>
+        (priorityOrder[a.priority] ?? 3) -
+        (priorityOrder[b.priority] ?? 3)
+    );
+
+  sortedContacts.forEach((contact, i) => {
 
     const row =
       document.createElement("div");
@@ -4339,14 +4418,23 @@ function renderSOSContactActions() {
     const smsLink =
       `sms:+${contact.phone}?body=${encodeURIComponent(message)}`;
 
+    const callLink =
+      `tel:+${contact.phone}`;
+
     row.innerHTML = `
-      <span>${escapeHTML(contact.name)} (${escapeHTML(contact.relation)})</span>
+      <span>
+        ${i === 0 ? `<span class="priority-tag">1st</span>` : ""}
+        ${escapeHTML(contact.name)} (${escapeHTML(contact.relation)})
+      </span>
       <span class="sos-contact-buttons">
         <a href="${waLink}" target="_blank" rel="noopener" class="whatsapp-btn">
           🟢 WhatsApp
         </a>
         <a href="${smsLink}" class="sms-btn">
-          💬 SMS
+          💬 SMS (works offline)
+        </a>
+        <a href="${callLink}" class="call-btn">
+          📞 Call
         </a>
       </span>
     `;
@@ -4377,6 +4465,436 @@ function shareLocationNatively() {
     );
 
   }
+}
+
+
+/* =========================================================
+   ADVANCED SOS TOOLS — FAKE CALL
+   ========================================================= */
+
+let fakeCallRingInterval = null;
+let fakeCallAudioCtx = null;
+
+function initFakeCall() {
+
+  const triggerBtn =
+    document.getElementById("fakeCallBtn");
+
+  const modal =
+    document.getElementById("fakeCallModal");
+
+  const acceptBtn =
+    document.getElementById("fakeCallAccept");
+
+  const declineBtn =
+    document.getElementById("fakeCallDecline");
+
+  if (triggerBtn) {
+    triggerBtn.addEventListener("click", () => {
+      startFakeCall();
+    });
+  }
+
+  if (acceptBtn) {
+    acceptBtn.addEventListener("click", stopFakeCall);
+  }
+
+  if (declineBtn) {
+    declineBtn.addEventListener("click", stopFakeCall);
+  }
+
+  if (modal) {
+    modal.addEventListener("click", event => {
+      if (event.target === modal) stopFakeCall();
+    });
+  }
+}
+
+function startFakeCall() {
+
+  const modal =
+    document.getElementById("fakeCallModal");
+
+  if (!modal) return;
+
+  modal.classList.add("active");
+  modal.classList.add("show");
+
+  playRingtone();
+
+  addActivity(
+    "Fake call started",
+    "Used as a discreet exit tool from an uncomfortable situation."
+  );
+
+  showToast("Incoming fake call started.", "info");
+}
+
+function stopFakeCall() {
+
+  const modal =
+    document.getElementById("fakeCallModal");
+
+  if (modal) {
+    modal.classList.remove("active");
+    modal.classList.remove("show");
+  }
+
+  clearInterval(fakeCallRingInterval);
+  fakeCallRingInterval = null;
+}
+
+function playRingtone() {
+
+  try {
+
+    if (!fakeCallAudioCtx) {
+      fakeCallAudioCtx =
+        new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    const ring = () => {
+
+      const ctx = fakeCallAudioCtx;
+      const now = ctx.currentTime;
+
+      [0, 0.4].forEach(offset => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.value = 950;
+
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.25, now + offset + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.4);
+      });
+    };
+
+    ring();
+
+    clearInterval(fakeCallRingInterval);
+
+    fakeCallRingInterval =
+      setInterval(ring, 2000);
+
+  } catch (error) {
+    /* Web Audio unsupported — modal still shows visually */
+  }
+}
+
+
+/* =========================================================
+   ADVANCED SOS TOOLS — LOUD SIREN
+   ========================================================= */
+
+let sirenAudioCtx = null;
+let sirenOscillators = [];
+let sirenActive = false;
+
+function initSiren() {
+
+  const button =
+    document.getElementById("sirenBtn");
+
+  if (!button) return;
+
+  button.addEventListener("click", () => {
+
+    if (sirenActive) {
+      stopSiren();
+      button.classList.remove("tool-chip-active");
+      button.textContent = "🔊 Loud Siren";
+    } else {
+      startSiren();
+      button.classList.add("tool-chip-active");
+      button.textContent = "⏹️ Stop Siren";
+    }
+
+  });
+}
+
+function startSiren() {
+
+  try {
+
+    if (!sirenAudioCtx) {
+      sirenAudioCtx =
+        new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    const ctx = sirenAudioCtx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sawtooth";
+    gain.gain.value = 0.35;
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+
+    let rising = true;
+    const sweep = setInterval(() => {
+
+      const now = ctx.currentTime;
+
+      osc.frequency.linearRampToValueAtTime(
+        rising ? 1400 : 500,
+        now + 0.4
+      );
+
+      rising = !rising;
+
+    }, 400);
+
+    sirenOscillators = [{ osc, sweep }];
+    sirenActive = true;
+
+    showToast("Loud siren activated — draws attention nearby.", "danger");
+
+    addActivity(
+      "Siren activated",
+      "Loud audio alarm triggered to attract attention."
+    );
+
+  } catch (error) {
+    showToast("Siren isn't supported on this device.", "warning");
+  }
+}
+
+function stopSiren() {
+
+  sirenOscillators.forEach(({ osc, sweep }) => {
+    clearInterval(sweep);
+    try { osc.stop(); } catch (e) { /* already stopped */ }
+  });
+
+  sirenOscillators = [];
+  sirenActive = false;
+}
+
+
+/* =========================================================
+   ADVANCED SOS TOOLS — SHAKE-TO-SOS
+   ========================================================= */
+
+let shakeListenerActive = false;
+let lastShakeTime = 0;
+let lastAcceleration = { x: 0, y: 0, z: 0 };
+
+function initShakeToSOS() {
+
+  const toggle =
+    document.getElementById("shakeToggle");
+
+  if (!toggle) return;
+
+  toggle.addEventListener("change", async () => {
+
+    if (toggle.checked) {
+
+      const enabled = await enableShakeDetection();
+
+      if (!enabled) {
+        toggle.checked = false;
+        return;
+      }
+
+      updateDangerRadarStatus("Shake-to-SOS armed");
+      showToast("Shake-to-SOS armed. Shake your phone hard to trigger emergency alert.", "success");
+
+    } else {
+
+      window.removeEventListener("devicemotion", handleShakeEvent);
+      shakeListenerActive = false;
+      updateDangerRadarStatus("Monitoring off");
+      showToast("Shake-to-SOS turned off.", "info");
+
+    }
+
+  });
+}
+
+async function enableShakeDetection() {
+
+  if (typeof DeviceMotionEvent === "undefined") {
+    showToast("Motion sensors aren't supported on this device.", "warning");
+    return false;
+  }
+
+  try {
+
+    if (typeof DeviceMotionEvent.requestPermission === "function") {
+      const permission = await DeviceMotionEvent.requestPermission();
+      if (permission !== "granted") {
+        showToast("Motion permission denied — shake-to-SOS unavailable.", "warning");
+        return false;
+      }
+    }
+
+    window.addEventListener("devicemotion", handleShakeEvent);
+    shakeListenerActive = true;
+
+    return true;
+
+  } catch (error) {
+    showToast("Couldn't enable motion sensors on this device.", "warning");
+    return false;
+  }
+}
+
+function handleShakeEvent(event) {
+
+  const acceleration =
+    event.accelerationIncludingGravity;
+
+  if (!acceleration) return;
+
+  const delta =
+    Math.abs(acceleration.x - lastAcceleration.x) +
+    Math.abs(acceleration.y - lastAcceleration.y) +
+    Math.abs(acceleration.z - lastAcceleration.z);
+
+  lastAcceleration = {
+    x: acceleration.x || 0,
+    y: acceleration.y || 0,
+    z: acceleration.z || 0
+  };
+
+  const SHAKE_THRESHOLD = 28;
+  const now = Date.now();
+
+  if (delta > SHAKE_THRESHOLD && now - lastShakeTime > 3000) {
+
+    lastShakeTime = now;
+
+    showToast("Strong shake detected — triggering SOS!", "danger");
+
+    activateSOS("shake-detected");
+
+  }
+}
+
+
+/* =========================================================
+   PROACTIVE DANGER ZONE RADAR
+   ========================================================= */
+
+let radarWatchId = null;
+let lastRadarWarningZone = null;
+
+function initDangerRadar() {
+  // Radar activates automatically once we have any GPS fix, so the
+  // person gets a warning before walking deep into a reported zone —
+  // without needing a Safe Journey or SafeRoute session running.
+  if (!navigator.geolocation) return;
+
+  radarWatchId =
+    navigator.geolocation.watchPosition(
+      position => {
+
+        updateDangerRadarStatus("Monitoring live");
+
+        checkProximityToDangerZones({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude
+        });
+
+      },
+      () => {
+        updateDangerRadarStatus("Location unavailable");
+      },
+      { enableHighAccuracy: false, maximumAge: 15000, timeout: 15000 }
+    );
+}
+
+function checkProximityToDangerZones(point) {
+
+  if (typeof dangerZones === "undefined") return;
+
+  let closestHighZone = null;
+  let closestDistance = Infinity;
+
+  dangerZones.forEach(zone => {
+
+    if (zone.level !== "high") return;
+
+    const distance =
+      haversineDistance(point, zone);
+
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      closestHighZone = zone;
+    }
+
+  });
+
+  if (!closestHighZone) return;
+
+  const withinWarningRange =
+    closestDistance <= (closestHighZone.radius + 300);
+
+  if (withinWarningRange) {
+
+    if (lastRadarWarningZone !== closestHighZone) {
+
+      lastRadarWarningZone = closestHighZone;
+
+      showToast(
+        `⚠️ You're near a reported concern area (${closestHighZone.area || "nearby zone"}). Stay alert.`,
+        "warning"
+      );
+
+      addActivity(
+        "Danger zone proximity alert",
+        `Approaching a reported high-concern zone near ${closestHighZone.area || "your location"}.`
+      );
+
+    }
+
+  } else if (
+    lastRadarWarningZone === closestHighZone &&
+    closestDistance > (closestHighZone.radius + 500)
+  ) {
+    lastRadarWarningZone = null;
+  }
+}
+
+function haversineDistance(a, b) {
+
+  const R = 6371000;
+
+  const dLat =
+    degreesToRadians(b.lat - a.lat);
+
+  const dLng =
+    degreesToRadians(b.lng - a.lng);
+
+  const lat1 = degreesToRadians(a.lat);
+  const lat2 = degreesToRadians(b.lat);
+
+  const h =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.sin(dLng / 2) * Math.sin(dLng / 2) *
+      Math.cos(lat1) * Math.cos(lat2);
+
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function updateDangerRadarStatus(text) {
+
+  const el =
+    document.getElementById("dangerRadarStatus");
+
+  if (el) el.textContent = text;
 }
 
 
@@ -4744,7 +5262,7 @@ function loadContacts() {
             }
           </p>
 
-          <small>
+          <small class="priority-badge priority-${escapeHTML((contact.priority || "backup").toLowerCase())}">
             ${escapeHTML(
               contact.priority
             )}
@@ -4752,19 +5270,27 @@ function loadContacts() {
 
         </div>
 
-        <button
-          type="button"
-          class="danger-outline-btn"
-          data-contact-id="${contact.id}"
-        >
-          Remove
-        </button>
+        <div class="contact-item-actions">
+          ${
+            contact.phone
+              ? `<a href="tel:+${contact.phone}" class="call-btn small-btn">📞 Call</a>
+                 <button type="button" class="secondary-btn small-btn test-alert-btn" data-test-id="${contact.id}">🔔 Test</button>`
+              : ""
+          }
+          <button
+            type="button"
+            class="danger-outline-btn small-btn"
+            data-contact-id="${contact.id}"
+          >
+            Remove
+          </button>
+        </div>
 
       `;
 
       const removeButton =
         item.querySelector(
-          "button"
+          ".danger-outline-btn"
         );
 
       removeButton.addEventListener(
@@ -4788,6 +5314,35 @@ function loadContacts() {
 
         }
       );
+
+      const testButton =
+        item.querySelector(
+          ".test-alert-btn"
+        );
+
+      if (testButton) {
+        testButton.addEventListener(
+          "click",
+          () => {
+
+            const testMessage =
+              `🔔 RAKSHA Test Alert\n` +
+              `This is a test of your emergency alert setup. ` +
+              `No real emergency — just confirming ${escapeHTML(contact.name)} is reachable.`;
+
+            const waLink =
+              `https://wa.me/${contact.phone}?text=${encodeURIComponent(testMessage)}`;
+
+            window.open(waLink, "_blank", "noopener");
+
+            showToast(
+              `Test alert opened for ${contact.name}.`,
+              "info"
+            );
+
+          }
+        );
+      }
 
       list.appendChild(
         item

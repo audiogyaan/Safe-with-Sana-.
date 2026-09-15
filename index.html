@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>RAKSHA | Women's Safety Ecosystem</title>
+  <meta name="theme-color" content="#7a0c1e">
+  <meta name="description" content="RAKSHA personal women safety ecosystem — SOS, SafeRoute, Safe Journey, reporting and Rakshak AI.">
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Poppins:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -136,6 +140,14 @@
 
       </div>
 
+      <div class="safety-command-strip" aria-label="Safety system overview">
+        <div class="command-chip"><span class="chip-dot green"></span><div><strong>Protection Online</strong><small>System ready</small></div></div>
+        <div class="command-chip"><span class="chip-icon">📍</span><div><strong>Location</strong><small id="dashboardLocation">Waiting for GPS</small></div></div>
+        <div class="command-chip"><span class="chip-icon">👥</span><div><strong>Trusted Circle</strong><small>Ready to alert</small></div></div>
+        <div class="command-chip"><span class="chip-icon">🛡️</span><div><strong>Privacy First</strong><small>Data-aware design</small></div></div>
+        <div class="command-chip"><span class="chip-icon">📡</span><div><strong>Danger Radar</strong><small id="dangerRadarStatus">Monitoring off</small></div></div>
+      </div>
+
 
       <!-- STATS -->
       <div class="stats-grid">
@@ -195,14 +207,28 @@
 
           <div class="sos-wrapper">
             <button id="sosButton" class="sos-button">
-              <span>SOS</span>
-              <small>HOLD</small>
+              <span class="sos-ring"></span>
+              <span class="sos-label">SOS</span>
+              <small>HOLD 2s</small>
             </button>
           </div>
 
           <p id="sosMessage" class="sos-message">
             Emergency system ready
           </p>
+
+          <div class="sos-extra-tools">
+            <button id="fakeCallBtn" type="button" class="tool-chip">
+              📞 Fake Call
+            </button>
+            <button id="sirenBtn" type="button" class="tool-chip">
+              🔊 Loud Siren
+            </button>
+            <label class="tool-chip toggle-chip">
+              <input type="checkbox" id="shakeToggle">
+              📳 Shake for SOS
+            </label>
+          </div>
 
         </div>
 
@@ -406,6 +432,12 @@
           </div>
 
           <button id="findRoutes" type="button" class="primary-btn">🛣️ Find Routes</button>
+        </div>
+
+        <div class="travel-mode-row" role="radiogroup" aria-label="Travel mode">
+          <button type="button" class="mode-pill active" data-mode="foot">🚶 Walking</button>
+          <button type="button" class="mode-pill" data-mode="driving">🚗 Driving</button>
+          <span class="mode-hint">Routes are auto-ranked by fewest reported danger zones nearby — not just distance.</span>
         </div>
 
         <div id="routeStatus" class="route-status">Use GPS and search for any destination to begin.</div>
@@ -926,7 +958,9 @@
 
         <div>✓ Emergency Incident Created</div>
         <div id="sosLocationLine">📍 Fetching your live location...</div>
+        <div id="sosAccuracyLine">🎯 Calculating GPS accuracy...</div>
         <div>✓ Command Center Updated</div>
+        <div>✓ Works over SMS even without internet</div>
 
       </div>
 
@@ -955,6 +989,30 @@
 
   </div>
 
+
+  <!-- =========================
+       FAKE CALL MODAL
+  ========================== -->
+  <div id="fakeCallModal" class="modal">
+    <div class="modal-content fake-call-modal">
+      <div class="fake-call-top">
+        <small>Incoming call</small>
+        <h2 id="fakeCallerName">Mom ❤️</h2>
+        <p>mobile</p>
+      </div>
+      <div class="fake-call-avatar">👩</div>
+      <div class="fake-call-actions">
+        <button id="fakeCallDecline" class="fake-call-btn decline" type="button">
+          <span>✕</span>
+          Decline
+        </button>
+        <button id="fakeCallAccept" class="fake-call-btn accept" type="button">
+          <span>📞</span>
+          Accept
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- =========================
        JOURNEY CHECK-IN MODAL
