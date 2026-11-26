@@ -608,12 +608,47 @@
 
             <div class="ai-avatar">🛡️</div>
 
-            <div>
+            <div class="chat-header-info">
               <h3>Rakshak AI</h3>
               <p>
-                <span class="online-dot"></span>
-                Offline Safety Assistant
+                <span class="online-dot" id="aiStatusDot"></span>
+                <span id="aiStatusText">Offline Safety Assistant</span>
               </p>
+            </div>
+
+            <button id="aiSettingsBtn" type="button" class="ai-settings-btn" title="Connect Gemini AI">
+              ⚙️
+            </button>
+
+          </div>
+
+          <div id="aiKeyPanel" class="ai-key-panel" style="display:none;">
+
+            <p class="field-hint">
+              Gemini API key add karke Rakshak AI ko real AI-powered banayein — replies
+              zyada smooth, natural aur context-aware ho jayenge. Key sirf isi browser
+              mein (local) save hoti hai, kahin bheji nahi jaati.
+            </p>
+
+            <div class="ai-key-row">
+              <input
+                id="geminiApiKey"
+                type="password"
+                placeholder="Paste your Gemini API key..."
+                autocomplete="off"
+              >
+              <button id="saveGeminiKey" type="button" class="primary-btn">
+                Save
+              </button>
+            </div>
+
+            <div class="ai-key-actions">
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">
+                Get a free Gemini API key →
+              </a>
+              <button id="removeGeminiKey" type="button" class="link-btn">
+                Remove key
+              </button>
             </div>
 
           </div>
@@ -624,9 +659,10 @@
             <div class="message bot-message">
               <strong>Rakshak AI</strong>
               <p>
-                Namaste! Main aapki cyber-safety problems ke liye offline guidance de sakta hoon.
+                Namaste! Main aapki cyber-safety problems ke liye guidance de sakta hoon.
                 Aap fake profile, account hacking, scam, phishing, harassment,
                 cyberstalking, blackmail ya kisi aur cyber concern ke baare mein pooch sakte hain.
+                ⚙️ button se Gemini API key connect karke mujhe aur smart bana sakte hain.
               </p>
             </div>
 
