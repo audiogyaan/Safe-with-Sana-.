@@ -5372,6 +5372,257 @@ function updateContactCount() {
    RAKSHAK AI
    ========================================================= */
 
+// ===== Gemini AI integration =====
+
+const GEMINI_STORAGE_KEY = "rakshakGeminiApiKey";
+const GEMINI_MODEL = "gemini-2.0-flash";
+
+const RAKSHAK_SYSTEM_PROMPT = `
+You are "Rakshak AI", the built-in safety assistant inside RAKSHA, a personal
+women's safety app. You talk to users in warm, natural Hinglish (a mix of
+Hindi and English, written in Roman/English script) unless the user writes in
+pure English or pure Hindi, in which case you match them.
+
+Your job:
+- Give calm, practical, actionable guidance on cyber-safety and personal
+  safety topics: fake profiles, hacking, phishing/OTP scams, harassment,
+  cyberstalking, blackmail, catfishing, fake jobs, UPI/payment scams,
+  deepfakes, account security, and general safety concerns.
+- Be empathetic and non-judgmental. Never blame the user.
+- Keep replies short and clear (roughly 3-6 sentences or a short list),
+  conversational, and encouraging — never robotic or overly formal.
+- If the user's message suggests immediate physical danger or an ongoing
+  emergency, clearly tell them to use the app's SOS button and/or call local
+  emergency numbers (India: 112, Women's Helpline: 181) right away, in
+  addition to any other advice.
+- If a question is unrelated to safety, you can still answer briefly and
+  helpfully, but gently steer back to how RAKSHA's features (Safe Journey,
+  SafeRoute, Report Concern, Trusted Circle, Cyber Quiz) can help when
+  relevant.
+- Never ask for or store sensitive personal data (passwords, OTPs, card
+  numbers) — if the user pastes such details, tell them to remove/never share
+  them and continue helping without repeating that data back.
+`.trim();
+
+function getGeminiApiKey() {
+
+  try {
+
+    return (
+      localStorage.getItem(GEMINI_STORAGE_KEY) || ""
+    );
+
+  } catch (err) {
+
+    return "";
+
+  }
+}
+
+function setGeminiApiKey(key) {
+
+  try {
+
+    if (key) {
+      localStorage.setItem(GEMINI_STORAGE_KEY, key);
+    } else {
+      localStorage.removeItem(GEMINI_STORAGE_KEY);
+    }
+
+  } catch (err) {
+
+    // localStorage unavailable - ignore, key just won't persist
+
+  }
+}
+
+function updateAIStatusBadge() {
+
+  const dot = document.getElementById("aiStatusDot");
+  const text = document.getElementById("aiStatusText");
+
+  if (!dot || !text) return;
+
+  if (getGeminiApiKey()) {
+
+    dot.classList.remove("dot-idle");
+    text.textContent = "AI-Powered (Gemini)";
+
+  } else {
+
+    dot.classList.add("dot-idle");
+    text.textContent = "Offline Safety Assistant";
+
+  }
+}
+
+function collectRecentChatHistory(maxTurns) {
+
+  const messages =
+    document.getElementById("chatMessages");
+
+  if (!messages) return [];
+
+  const nodes =
+    Array.from(
+      messages.querySelectorAll(".message:not(.typing-message)")
+    );
+
+  const recent = nodes.slice(-1 * maxTurns * 2);
+
+  return recent
+    .map(node => {
+
+      const p = node.querySelector("p");
+      if (!p) return null;
+
+      const role =
+        node.classList.contains("user-message")
+          ? "user"
+          : "model";
+
+      return {
+        role,
+        parts: [{ text: p.textContent.trim() }]
+      };
+
+    })
+    .filter(Boolean);
+}
+
+async function callGeminiAI(userText) {
+
+  const apiKey = getGeminiApiKey();
+
+  if (!apiKey) {
+    throw new Error("No Gemini API key configured");
+  }
+
+  const history = collectRecentChatHistory(6);
+
+  const contents = [
+    ...history,
+    { role: "user", parts: [{ text: userText }] }
+  ];
+
+  const url =
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents,
+      systemInstruction: {
+        parts: [{ text: RAKSHAK_SYSTEM_PROMPT }]
+      },
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 400
+      }
+    })
+  });
+
+  if (!response.ok) {
+    const errBody = await response.text().catch(() => "");
+    throw new Error(`Gemini API error ${response.status}: ${errBody}`);
+  }
+
+  const data = await response.json();
+
+  const reply =
+    data &&
+    data.candidates &&
+    data.candidates[0] &&
+    data.candidates[0].content &&
+    data.candidates[0].content.parts &&
+    data.candidates[0].content.parts
+      .map(part => part.text || "")
+      .join("")
+      .trim();
+
+  if (!reply) {
+    throw new Error("Empty response from Gemini API");
+  }
+
+  return reply;
+}
+
+function showTypingIndicator() {
+
+  const messages =
+    document.getElementById("chatMessages");
+
+  if (!messages) return null;
+
+  const message = document.createElement("div");
+
+  message.className = "message bot-message typing-message";
+
+  message.innerHTML = `
+    <strong>Rakshak AI</strong>
+    <p>
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+    </p>
+  `;
+
+  messages.appendChild(message);
+  messages.scrollTop = messages.scrollHeight;
+
+  return message;
+}
+
+async function handleUserChatMessage(text) {
+
+  addChatMessage(text, "user");
+
+  const typingNode = showTypingIndicator();
+
+  const useGemini = !!getGeminiApiKey();
+
+  let replyText = "";
+  let usedFallback = false;
+
+  if (useGemini) {
+
+    try {
+
+      replyText = await callGeminiAI(text);
+
+    } catch (err) {
+
+      console.error("Rakshak AI (Gemini) error:", err);
+      replyText = getAIResponse(text);
+      usedFallback = true;
+
+    }
+
+  } else {
+
+    await new Promise(resolve => setTimeout(resolve, 350));
+    replyText = getAIResponse(text);
+
+  }
+
+  if (typingNode) {
+    typingNode.remove();
+  }
+
+  if (usedFallback) {
+
+    addChatMessage(
+      "⚠️ Gemini AI abhi reachable nahi hai (internet/key check karein), " +
+      "isliye offline guidance de rahi hoon:",
+      "bot"
+    );
+
+  }
+
+  addChatMessage(replyText, "bot");
+}
+
 function initRakshakAI() {
 
   const form =
@@ -5394,6 +5645,82 @@ function initRakshakAI() {
       "scanScam"
     );
 
+  const settingsBtn =
+    document.getElementById("aiSettingsBtn");
+
+  const keyPanel =
+    document.getElementById("aiKeyPanel");
+
+  const keyInput =
+    document.getElementById("geminiApiKey");
+
+  const saveKeyBtn =
+    document.getElementById("saveGeminiKey");
+
+  const removeKeyBtn =
+    document.getElementById("removeGeminiKey");
+
+  updateAIStatusBadge();
+
+  if (keyInput && getGeminiApiKey()) {
+    keyInput.value = getGeminiApiKey();
+  }
+
+  if (settingsBtn && keyPanel) {
+
+    settingsBtn.addEventListener("click", () => {
+
+      keyPanel.style.display =
+        keyPanel.style.display === "none" ? "block" : "none";
+
+    });
+
+  }
+
+  if (saveKeyBtn && keyInput) {
+
+    saveKeyBtn.addEventListener("click", () => {
+
+      const key = keyInput.value.trim();
+
+      if (!key) {
+        showToast && showToast("Please paste a valid Gemini API key");
+        return;
+      }
+
+      setGeminiApiKey(key);
+      updateAIStatusBadge();
+
+      if (keyPanel) keyPanel.style.display = "none";
+
+      addChatMessage(
+        "✅ Gemini AI connected! Ab main aur smooth, natural aur " +
+        "context-aware conversation kar sakti hoon.",
+        "bot"
+      );
+
+    });
+
+  }
+
+  if (removeKeyBtn) {
+
+    removeKeyBtn.addEventListener("click", () => {
+
+      setGeminiApiKey("");
+      if (keyInput) keyInput.value = "";
+      updateAIStatusBadge();
+
+      addChatMessage(
+        "Gemini API key remove kar di gayi hai. Main ab offline " +
+        "guidance mode mein wapas aa gayi hoon.",
+        "bot"
+      );
+
+    });
+
+  }
+
   if (form) {
 
     form.addEventListener(
@@ -5407,24 +5734,9 @@ function initRakshakAI() {
 
         if (!text) return;
 
-        addChatMessage(
-          text,
-          "user"
-        );
-
         input.value = "";
 
-        setTimeout(
-          () => {
-
-            addChatMessage(
-              getAIResponse(text),
-              "bot"
-            );
-
-          },
-          400
-        );
+        handleUserChatMessage(text);
 
       }
     );
@@ -5440,22 +5752,7 @@ function initRakshakAI() {
           const text =
             button.textContent.trim();
 
-          addChatMessage(
-            text,
-            "user"
-          );
-
-          setTimeout(
-            () => {
-
-              addChatMessage(
-                getAIResponse(text),
-                "bot"
-              );
-
-            },
-            300
-          );
+          handleUserChatMessage(text);
 
         }
       );
